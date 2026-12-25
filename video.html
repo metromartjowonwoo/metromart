@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>jojoa video</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0a0a0f; --bg2:#111118; --bg3:#16161f;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+    --text:#f0f0f5; --text2:#8888a0; --text3:#55556a;
+    --accent:#7b6ef6; --accent2:#a78bfa; --green:#34d399; --red:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:1rem;padding:0 1.5rem;height:60px;
+    background:rgba(10,10,15,0.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:var(--text);text-decoration:none;letter-spacing:-0.5px;}
+  .logo span{color:var(--accent2);}
+  .logo small{font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text3);margin-left:6px;letter-spacing:0.1em;text-transform:uppercase;}
+  .nav-search{flex:1;max-width:520px;margin:0 auto;display:flex;background:var(--bg3);border:1px solid var(--border2);border-radius:22px;overflow:hidden;}
+  .nav-search input{flex:1;background:none;border:none;outline:none;color:var(--text);font:inherit;font-size:14px;padding:9px 18px;}
+  .nav-search input::placeholder{color:var(--text3);}
+  .nav-search:focus-within{border-color:var(--accent);}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:9px 18px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap;}
+  .btn:hover{background:var(--accent2);}
+  .btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+  .btn.ghost:hover{color:var(--text);border-color:var(--text3);}
+  .btn.danger{background:transparent;border:1px solid rgba(248,113,113,.4);color:var(--red);}
+  .btn.danger:hover{background:rgba(248,113,113,.1);}
+  .nav-link{font-size:13px;color:var(--text2);text-decoration:none;}
+  .nav-link:hover{color:var(--text);}
+
+  main{max-width:1280px;margin:0 auto;padding:1.8rem 1.5rem 4rem;}
+  .head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1.4rem;}
+  .head h2{font-family:'DM Serif Display',serif;font-size:28px;letter-spacing:-0.5px;font-weight:400;}
+  .head span{font-size:12px;color:var(--text3);}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.6rem 1.2rem;}
+  .card{cursor:pointer;animation:fadeUp .4s both;}
+  .thumb{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg3);border:1px solid var(--border);}
+  .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .3s;}
+  .card:hover .thumb img{transform:scale(1.04);}
+  .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);padding:2px 7px;border-radius:5px;font-size:11px;font-weight:500;}
+  .card h3{font-size:15px;font-weight:500;margin:.7rem 0 .25rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .card p{font-size:12px;color:var(--text3);}
+
+  .empty{text-align:center;padding:6rem 1rem;color:var(--text3);}
+  .empty .big{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text2);margin-bottom:.6rem;}
+  .empty .btn{margin-top:1.4rem;}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1rem;}
+  .overlay.on{display:flex;}
+  .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:18px;width:100%;max-width:520px;padding:1.8rem;max-height:92vh;overflow-y:auto;}
+  .modal.wide{max-width:960px;padding:0;overflow:hidden;}
+  .modal h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px;margin-bottom:1.2rem;}
+  label{display:block;font-size:12px;color:var(--text2);margin:1rem 0 .4rem;}
+  input[type=text],textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;color:var(--text);font:inherit;font-size:14px;outline:none;}
+  input[type=text]:focus,textarea:focus{border-color:var(--accent);}
+  textarea{resize:vertical;min-height:80px;}
+  .drop{border:1.5px dashed var(--border2);border-radius:12px;padding:1.6rem;text-align:center;color:var(--text2);font-size:13px;cursor:pointer;transition:all .2s;}
+  .drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:rgba(123,110,246,.06);}
+  .drop b{color:var(--accent2);font-weight:500;}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;}
+  .msg{font-size:12px;color:var(--red);margin-top:.8rem;min-height:1em;}
+
+  .player video{width:100%;max-height:68vh;background:#000;display:block;}
+  .pinfo{padding:1.4rem 1.8rem 1.8rem;}
+  .pinfo h2{margin-bottom:.4rem;font-size:22px;}
+  .pmeta{font-size:12px;color:var(--text3);margin-bottom:1rem;}
+  .pdesc{font-size:14px;color:var(--text2);line-height:1.7;white-space:pre-wrap;margin-bottom:1.4rem;}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+  @media(max-width:640px){.nav-link,.logo small{display:none;}.nav-search{margin:0;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="video.html">jo<span>jo</span>a<small>video</small></a>
+  <div class="nav-search">
+    <input id="search" type="text" placeholder="영상 검색..." oninput="render()"/>
+  </div>
+  <a class="nav-link" href="index.html">웹 검색</a>
+  <button class="btn" onclick="openUpload()">＋ 업로드</button>
+</nav>
+
+<main>
+  <div class="head">
+    <h2>전체 영상</h2>
+    <span id="count"></span>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" style="display:none;">
+    <div class="big">아직 영상이 없어요</div>
+    <div>첫 번째 영상을 올려보세요</div>
+    <button class="btn" onclick="openUpload()">＋ 영상 업로드</button>
+  </div>
+</main>
+
+<!-- upload modal -->
+<div id="upOverlay" class="overlay" onclick="if(event.target===this)closeUpload()">
+  <div class="modal">
+    <h2>영상 업로드</h2>
+    <div id="drop" class="drop" onclick="document.getElementById('file').click()">
+      <div id="dropText">영상 파일을 끌어다 놓거나 <b>클릭해서 선택</b></div>
+    </div>
+    <input id="file" type="file" accept="video/*" style="display:none" onchange="pickFile(this.files[0])"/>
+    <label>제목</label>
+    <input id="title" type="text" maxlength="100" placeholder="영상 제목"/>
+    <label>설명</label>
+    <textarea id="desc" placeholder="영상 설명 (선택)"></textarea>
+    <div id="upMsg" class="msg"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeUpload()">취소</button>
+      <button id="upBtn" class="btn" onclick="saveVideo()">업로드</button>
+    </div>
+  </div>
+</div>
+
+<!-- player modal -->
+<div id="plOverlay" class="overlay" onclick="if(event.target===this)closePlayer()">
+  <div class="modal wide player">
+    <video id="vid" controls playsinline></video>
+    <div class="pinfo">
+      <h2 id="pTitle"></h2>
+      <div class="pmeta" id="pMeta"></div>
+      <div class="pdesc" id="pDesc"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn ghost" onclick="closePlayer()">닫기</button>
+        <button class="btn danger" onclick="deleteCurrent()">삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- IndexedDB ---------- */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('jojoa-video', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('videos', { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(mode) { return db.transaction('videos', mode).objectStore('videos'); }
+function dbAll() { return new Promise((res, rej) => { const r = tx('readonly').getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function dbGet(id) { return new Promise((res, rej) => { const r = tx('readonly').get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function dbPut(v) { return new Promise((res, rej) => { const r = tx('readwrite').put(v); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function dbDel(id) { return new Promise((res, rej) => { const r = tx('readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtDur(s) { s = Math.round(s || 0); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); }
+function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.round(b / 1024) + 'KB'; }
+function ago(t) {
+  const d = (Date.now() - t) / 1000;
+  if (d < 60) return '방금 전';
+  if (d < 3600) return Math.floor(d / 60) + '분 전';
+  if (d < 86400) return Math.floor(d / 3600) + '시간 전';
+  return Math.floor(d / 86400) + '일 전';
+}
+
+/* ---------- render ---------- */
+let currentId = null, currentUrl = null;
+async function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  let list = (await dbAll()).sort((a, b) => b.createdAt - a.createdAt);
+  const total = list.length;
+  if (q) list = list.filter(v => v.title.toLowerCase().includes(q) || (v.desc || '').toLowerCase().includes(q));
+  document.getElementById('count').textContent = total + '개의 영상';
+  document.getElementById('empty').style.display = total === 0 ? 'block' : 'none';
+  document.getElementById('grid').innerHTML = list.map((v, i) => `
+    <div class="card" style="animation-delay:${i * 0.04}s" onclick="play(${v.id})">
+      <div class="thumb">
+        <img src="${v.thumb}" alt=""/>
+        <span class="dur">${fmtDur(v.duration)}</span>
+      </div>
+      <h3>${esc(v.title)}</h3>
+      <p>조회수 ${v.views || 0}회 · ${ago(v.createdAt)}</p>
+    </div>`).join('');
+}
+
+/* ---------- upload ---------- */
+let pickedFile = null;
+function openUpload() {
+  pickedFile = null;
+  document.getElementById('file').value = '';
+  document.getElementById('title').value = '';
+  document.getElementById('desc').value = '';
+  document.getElementById('upMsg').textContent = '';
+  document.getElementById('dropText').innerHTML = '영상 파일을 끌어다 놓거나 <b>클릭해서 선택</b>';
+  document.getElementById('upOverlay').classList.add('on');
+}
+function closeUpload() { document.getElementById('upOverlay').classList.remove('on'); }
+
+function pickFile(f) {
+  if (!f) return;
+  if (!f.type.startsWith('video/')) { document.getElementById('upMsg').textContent = '영상 파일만 올릴 수 있어요.'; return; }
+  if (f.size > 500 * 1048576) { document.getElementById('upMsg').textContent = '500MB 이하 파일만 올릴 수 있어요.'; return; }
+  pickedFile = f;
+  document.getElementById('upMsg').textContent = '';
+  document.getElementById('dropText').innerHTML = '✓ <b>' + esc(f.name) + '</b> (' + fmtSize(f.size) + ')';
+  const t = document.getElementById('title');
+  if (!t.value) t.value = f.name.replace(/\.[^.]+$/, '');
+}
+
+const drop = document.getElementById('drop');
+['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => pickFile(ev.dataTransfer.files[0]));
+
+function makeThumb(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.muted = true; v.preload = 'metadata'; v.src = url;
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, v.duration / 2 || 0); };
+    v.onseeked = () => {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 360;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 360);
+      const r = Math.min(640 / v.videoWidth, 360 / v.videoHeight);
+      const w = v.videoWidth * r, h = v.videoHeight * r;
+      ctx.drawImage(v, (640 - w) / 2, (360 - h) / 2, w, h);
+      const out = { thumb: c.toDataURL('image/jpeg', 0.8), duration: v.duration };
+      URL.revokeObjectURL(url);
+      res(out);
+    };
+    v.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이 영상 형식은 브라우저에서 읽을 수 없어요. mp4 파일로 시도해보세요.')); };
+  });
+}
+
+async function saveVideo() {
+  const msg = document.getElementById('upMsg');
+  const title = document.getElementById('title').value.trim();
+  if (!pickedFile) { msg.textContent = '영상 파일을 선택해주세요.'; return; }
+  if (!title) { msg.textContent = '제목을 입력해주세요.'; return; }
+  const btn = document.getElementById('upBtn');
+  btn.disabled = true; btn.textContent = '저장 중...'; msg.textContent = '';
+  try {
+    const { thumb, duration } = await makeThumb(pickedFile);
+    await dbPut({
+      title, desc: document.getElementById('desc').value.trim(),
+      blob: pickedFile, type: pickedFile.type, size: pickedFile.size,
+      thumb, duration, views: 0, createdAt: Date.now()
+    });
+    closeUpload();
+    render();
+  } catch (e) {
+    msg.textContent = e.message || '저장에 실패했어요. 저장 공간이 부족할 수 있어요.';
+  }
+  btn.disabled = false; btn.textContent = '업로드';
+}
+
+/* ---------- player ---------- */
+async function play(id) {
+  const v = await dbGet(id);
+  if (!v) return;
+  currentId = id;
+  v.views = (v.views || 0) + 1;
+  await dbPut(v);
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = URL.createObjectURL(v.blob);
+  const el = document.getElementById('vid');
+  el.src = currentUrl;
+  document.getElementById('pTitle').textContent = v.title;
+  document.getElementById('pMeta').textContent = '조회수 ' + v.views + '회 · ' + ago(v.createdAt) + ' · ' + fmtSize(v.size);
+  document.getElementById('pDesc').textContent = v.desc || '';
+  document.getElementById('plOverlay').classList.add('on');
+  el.play().catch(() => {});
+  render();
+}
+function closePlayer() {
+  const el = document.getElementById('vid');
+  el.pause(); el.removeAttribute('src'); el.load();
+  if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+  document.getElementById('plOverlay').classList.remove('on');
+}
+async function deleteCurrent() {
+  if (!confirm('이 영상을 삭제할까요?')) return;
+  await dbDel(currentId);
+  closePlayer();
+  render();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePlayer(); closeUpload(); } });
+
+openDB().then(render);
+</script>
+</body>
+</html>
