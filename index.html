@@ -1,115 +1,107 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>jojoa</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Playfair+Display:ital,wght@0,900;1,900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #0f0f0f;
-      --bg-2: #212121;
-      --hover: #272727;
-      --active: #3f3f3f;
-      --text: #f1f1f1;
-      --muted: #aaaaaa;
-      --accent: #a78bfa;
-      --line: #303030;
-      --hh: 56px;
-      --sw: 240px;
-      --sw-mini: 72px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Roboto", "Noto Sans KR", sans-serif;
-      overflow-x: hidden;
-    }
-    button { background: none; border: none; color: inherit; cursor: pointer; font-family: inherit; }
-
-    /* Header */
-    .header {
-      position: fixed; top: 0; left: 0; right: 0; height: var(--hh);
-      background: rgba(15, 15, 15, 0.96); backdrop-filter: blur(8px);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; z-index: 1000; border-bottom: 1px solid #1e1e1e;
-    }
-    .header-left { display: flex; align-items: center; gap: 14px; }
-    .icon-btn {
-      width: 40px; height: 40px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .icon-btn:hover { background: var(--hover); }
-    .icon-btn svg { width: 24px; height: 24px; fill: var(--text); }
-
-    .logo {
-      display: inline-flex; align-items: baseline;
-      font-family: "Playfair Display", Georgia, serif; font-weight: 900; font-size: 28px;
-      letter-spacing: -1.5px; line-height: 1; cursor: pointer; user-select: none;
-    }
-    .logo .w { color: var(--text); }
-    .logo .p { color: var(--accent); font-style: italic; }
-    .logo .pn { color: var(--accent); }
-    .logo .kr {
-      font-family: "Roboto", sans-serif; font-size: 10px; font-weight: 600;
-      color: var(--muted); letter-spacing: 0; margin-left: 4px; align-self: flex-start;
-    }
-
-    .header-center { flex: 0 1 600px; display: flex; margin: 0 16px; }
-    .search-box {
-      flex: 1; display: flex; height: 40px; border: 1px solid var(--line);
-      border-radius: 40px; overflow: hidden; background: #121212;
-    }
-    .search-box input {
-      flex: 1; background: transparent; border: none; color: var(--text);
-      padding: 0 16px; font-size: 15px; outline: none;
-    }
-    .search-btn {
-      width: 64px; background: #222; border-left: 1px solid var(--line);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .search-btn svg { width: 20px; height: 20px; fill: var(--text); }
-
-    .header-right { display: flex; align-items: center; gap: 8px; position: relative; }
-    .login-btn {
-      border: 1px solid var(--line); color: #3ea6ff; padding: 6px 14px;
-      border-radius: 20px; font-size: 14px; font-weight: 500;
-    }
-    .login-btn:hover { background: rgba(62, 166, 255, 0.14); }
-    .avatar {
-      width: 32px; height: 32px; min-width: 32px; border-radius: 50%;
-      background: linear-gradient(135deg, #a78bfa, #6366f1); color: #fff;
-      font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-    }
-
-    .profile-menu {
-      display: none; position: absolute; top: 46px; right: 0; width: 250px;
-      background: #282828; border-radius: 12px; padding: 10px 0; z-index: 1200;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
-    }
-    .profile-menu.open { display: block; }
-    .profile-head { display: flex; align-items: center; gap: 10px; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
-    .profile-head strong { display: block; font-size: 14px; }
-    .profile-head span { font-size: 12px; color: var(--muted); }
-    .badge { display: inline-block; font-size: 10px; background: #3f3f3f; padding: 2px 6px; border-radius: 4px; margin-top: 3px; }
-    .menu-item { width: 100%; text-align: left; padding: 10px 16px; font-size: 14px; }
-    .menu-item:hover { background: #3a3a3a; }
-
-    /* Layout */
-    .app { display: flex; padding-top: var(--hh); min-height: 100vh; }
-    .sidebar {
-      position: fixed; top: var(--hh); left: 0; bottom: 0; width: var(--sw);
-      background: var(--bg); padding: 12px; overflow-y: auto; z-index: 900;
-    }
-    .sidebar.collapsed { width: var(--sw-mini); padding: 6px 4px; }
-    .nav-item {
-      display: flex; align-items: center; gap: 16px; padding: 10px 12px;
-      border-radius: 10px; font-size: 14px; cursor: pointer; white-space: nowrap;
-    }
-    .nav-item:hover, .nav-item.active { background: var(--hover); }
-    .nav-item.active { font-weight: 500; }
-    .sidebar.collapsed .nav-item { flex-direction: column; gap: 4px; font-size: 10px; padding: 1
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f0f0f">
+<title>MYTUBE - 나만의 동영상 플랫폼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0f0f;--panel:#181818;--panel2:#222;--line:#303030;--text:#f1f1f1;--muted:#aaa;--red:#ff0033;--hover:#272727}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,"Noto Sans KR",Arial,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0;color:inherit}
+.topbar{height:62px;position:fixed;inset:0 0 auto;z-index:20;background:rgba(15,15,15,.97);display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid #202020}
+.brand-area{display:flex;align-items:center;gap:18px;min-width:210px}.icon-btn{background:transparent;border-radius:50%;width:40px;height:40px;font-size:21px;display:grid;place-items:center}.icon-btn:hover{background:var(--hover)}
+.logo{display:flex;align-items:center;gap:5px;font-weight:900;font-size:22px;letter-spacing:-1.2px}.logo-mark{width:31px;height:22px;border-radius:7px;background:var(--red);display:grid;place-items:center;color:white;font-size:13px}.logo small{font-size:10px;color:#aaa;font-weight:400;align-self:flex-start;margin:0 0 0 1px}
+.search-area{display:flex;align-items:center;justify-content:center;flex:1;max-width:720px;margin:auto}.searchbox{height:42px;display:flex;flex:1;border:1px solid #383838;border-radius:22px 0 0 22px;overflow:hidden;background:#121212}.searchbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;padding:0 18px;font-size:16px}.searchbox:focus-within{border-color:#2864c5}.search-btn{width:66px;background:#222;border:1px solid #383838;border-left:0;border-radius:0 22px 22px 0;font-size:18px}.mic{margin-left:12px;background:#222}.right-actions{display:flex;align-items:center;gap:10px}.login-btn{border:1px solid #3b75d7;color:#7db4ff;background:transparent;border-radius:20px;padding:9px 15px;font-weight:700}.avatar{width:34px;height:34px;border-radius:50%;background:#5d65bd;display:grid;place-items:center;font-weight:700}
+.sidebar{position:fixed;top:62px;bottom:0;left:0;width:238px;padding:12px 12px 24px;overflow:auto;background:var(--bg);z-index:10}.nav-item{height:44px;padding:0 13px;display:flex;align-items:center;gap:22px;border-radius:10px;color:#eee;font-size:14px;cursor:pointer}.nav-item:hover,.nav-item.active{background:var(--hover)}.nav-icon{font-size:19px;width:22px;text-align:center}.nav-sep{height:1px;background:var(--line);margin:12px 0}.nav-title{font-weight:700;padding:10px 13px;font-size:15px}.nav-note{font-size:11px;color:#777;line-height:1.6;padding:16px 13px}
+main{margin-left:238px;padding:82px 30px 50px;min-height:100vh}.chips{display:flex;gap:12px;overflow:auto;padding:0 0 22px;position:sticky;top:62px;background:var(--bg);z-index:5;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{white-space:nowrap;padding:8px 13px;border-radius:8px;background:#272727;font-size:14px}.chip.active{background:#f1f1f1;color:#111;font-weight:700}.section-head{display:flex;align-items:center;justify-content:space-between;margin:10px 0 20px}.section-head h2{font-size:21px;margin:0}.video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 18px}.video-card{min-width:0;cursor:pointer}.thumb{aspect-ratio:16/9;border-radius:12px;overflow:hidden;position:relative;background:#272727}.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}.video-card:hover .thumb img{transform:scale(1.035)}.duration{position:absolute;right:8px;bottom:8px;background:#080808d9;padding:3px 5px;border-radius:4px;font-size:12px}.video-info{display:flex;gap:12px;padding-top:12px}.channel-avatar{width:37px;height:37px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#555}.video-title{font-size:15px;font-weight:700;line-height:1.45;margin:0 0 6px}.video-meta{font-size:13px;color:var(--muted);line-height:1.6}.empty{padding:70px 20px;text-align:center;color:var(--muted)}
+.page-title{font-size:24px;margin:12px 0 22px}.channel-banner{height:190px;border-radius:14px;background:linear-gradient(110deg,#343c64,#8d4c68,#e18b53);background-position:center;background-size:cover;position:relative;overflow:hidden}.banner-edit{position:absolute;right:15px;bottom:14px;background:#111d;padding:10px 14px;border-radius:20px}.channel-head{display:flex;align-items:center;gap:22px;padding:25px 8px}.big-avatar{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:#5b66aa;font-size:34px;font-weight:700;flex:none}.channel-head h1{margin:0 0 8px;font-size:26px}.channel-head p{margin:4px 0;color:var(--muted);font-size:14px}.primary{background:#f1f1f1;color:#111;padding:10px 18px;border-radius:20px;font-weight:700}.secondary{background:#272727;color:#eee;padding:10px 16px;border-radius:20px}.channel-tabs{display:flex;gap:30px;border-bottom:1px solid var(--line);margin-bottom:22px}.channel-tabs button{padding:15px 4px;background:none;color:#aaa}.channel-tabs button.active{color:white;border-bottom:2px solid white}
+.shorts-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}.short-card{cursor:pointer}.short-thumb{aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#292929;position:relative}.short-thumb img{width:100%;height:100%;object-fit:cover}.short-caption{font-size:14px;font-weight:700;line-height:1.4;margin-top:9px}.short-views{font-size:12px;color:var(--muted);margin-top:5px}
+.shorts-view{position:fixed;inset:0;background:#080808f5;z-index:40;display:none;align-items:center;justify-content:center;gap:24px;padding:20px}.short-player{height:min(86vh,760px);aspect-ratio:9/16;border-radius:16px;overflow:hidden;position:relative;background:#222}.short-player img{width:100%;height:100%;object-fit:cover}.short-overlay{position:absolute;inset:auto 0 0;padding:55px 18px 20px;background:linear-gradient(transparent,#000b)}.short-overlay h3{font-size:16px}.short-overlay p{font-size:13px}.short-controls{display:flex;flex-direction:column;gap:14px}.short-controls button{width:46px;height:46px;border-radius:50%;background:#292929;font-size:20px}
+.modal-backdrop{position:fixed;inset:0;background:#000b;z-index:60;display:none;align-items:center;justify-content:center;padding:18px}.modal{width:min(440px,100%);background:#202020;border:1px solid #383838;border-radius:18px;padding:26px}.modal h2{margin:0 0 8px;font-size:22px}.modal p{color:#aaa;font-size:13px;line-height:1.6}.modal-close{float:right;background:none;font-size:23px;color:#aaa}.social{width:100%;padding:13px;border-radius:8px;margin-top:10px;background:#303030;text-align:left;font-weight:700}.social.google{background:#f1f1f1;color:#222}.social.naver{background:#03c75a;color:white}.social.kakao{background:#fee500;color:#191919}.field{width:100%;background:#111;border:1px solid #444;color:white;padding:12px;border-radius:8px;margin:7px 0 12px}.hint{font-size:12px;color:#888;line-height:1.6}
+@media(max-width:1200px){.video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shorts-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.brand-area{min-width:170px}}
+@media(max-width:760px){.topbar{padding:0 12px;gap:8px}.brand-area{min-width:auto;gap:8px}.brand-area .icon-btn{display:none}.logo{font-size:19px}.search-area{max-width:none}.mic{display:none}.right-actions{gap:5px}.login-btn{padding:8px 10px;font-size:12px}.sidebar{width:68px;padding:10px 5px}.nav-item{height:58px;flex-direction:column;justify-content:center;gap:4px;padding:4px 0;font-size:10px}.nav-icon{font-size:20px}.nav-title,.nav-sep,.nav-note{display:none}main{margin-left:68px;padding:76px 12px 35px}.video-grid{grid-template-columns:1fr;gap:25px}.thumb{border-radius:9px}.chips{top:62px}.shorts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.channel-banner{height:125px}.channel-head{gap:13px;padding:18px 2px;align-items:flex-start}.big-avatar{width:68px;height:68px;font-size:25px}.channel-head h1{font-size:20px}.channel-head p{font-size:12px}.channel-head .primary{padding:8px 12px;font-size:12px}.section-head h2{font-size:19px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="brand-area"><button class="icon-btn" id="menuToggle" aria-label="메뉴">☰</button><div class="logo"><span class="logo-mark">▶</span> MYTUBE<small>KR</small></div></div>
+ <div class="search-area"><div class="searchbox"><input id="searchInput" placeholder="검색" aria-label="검색"><button class="search-btn" id="searchBtn">⌕</button></div><button class="icon-btn mic" title="음성 검색">🎙</button></div>
+ <div class="right-actions"><button class="login-btn" id="loginOpen">♙ 로그인</button><button class="icon-btn" id="createBtn" title="만들기">＋</button></div>
+</header>
+<aside class="sidebar" id="sidebar">
+ <div class="nav-item active" data-page="home"><span class="nav-icon">⌂</span>홈</div>
+ <div class="nav-item" data-page="shorts"><span class="nav-icon">▣</span>Shorts</div>
+ <div class="nav-item" data-page="subscriptions"><span class="nav-icon">▤</span>구독</div>
+ <div class="nav-sep"></div>
+ <div class="nav-title">내 페이지　›</div>
+ <div class="nav-item" data-page="channel"><span class="nav-icon">◉</span>내 채널</div>
+ <div class="nav-item" data-page="history"><span class="nav-icon">◷</span>시청 기록</div>
+ <div class="nav-item" data-page="liked"><span class="nav-icon">♡</span>좋아요 표시한 동영상</div>
+ <div class="nav-sep"></div>
+ <div class="nav-title">구독 채널</div>
+ <div id="sideSubscriptions"><div class="nav-note">로그인 후 구독한 채널이 여기에 표시됩니다.</div></div>
+ <div class="nav-sep"></div><div class="nav-note">MYTUBE는 개인 프로젝트용 시제품입니다.<br>실제 동영상 서비스로 운영하려면 서버와 저장소가 필요합니다.</div>
+</aside>
+<main id="main"></main>
+<div class="shorts-view" id="shortsView"><button class="icon-btn" id="shortClose" style="position:absolute;right:24px;top:20px">✕</button><div class="short-player"><img id="shortPlayerImg" src="" alt="숏폼 영상 미리보기"><div class="short-overlay"><h3 id="shortPlayerTitle"></h3><p id="shortPlayerMeta"></p></div></div><div class="short-controls"><button id="shortLike">♡</button><button id="shortNext">↓</button></div></div>
+<div class="modal-backdrop" id="loginModal"><div class="modal"><button class="modal-close" data-close="loginModal">✕</button><h2>MYTUBE에 오신 것을 환영합니다</h2><p>계정으로 로그인하여 채널을 만들고 구독을 관리하세요.</p>
+ <button class="social google" data-provider="Google">G　Google 계정으로 계속</button><button class="social naver" data-provider="네이버">N　네이버로 계속</button><button class="social kakao" data-provider="카카오">●　카카오로 계속</button>
+ <div class="nav-sep"></div><button class="secondary" id="demoLogin" style="width:100%">데모 계정으로 둘러보기</button><p class="hint">소셜 로그인 버튼은 현재 연결 준비 상태입니다. 실제 인증에는 각 개발자 콘솔의 앱 등록과 OAuth 서버 설정이 필요합니다.</p></div></div>
+<div class="modal-backdrop" id="channelModal"><div class="modal"><button class="modal-close" data-close="channelModal">✕</button><h2>내 채널 설정</h2><label class="hint">채널 이름</label><input class="field" id="channelNameInput" maxlength="30" placeholder="채널 이름"><label class="hint">채널 소개</label><input class="field" id="channelAboutInput" maxlength="100" placeholder="채널을 소개해 주세요"><button class="primary" id="saveChannel">저장하기</button></div></div>
+<input type="file" id="bannerFile" accept="image/*" hidden>
+<script>
+const videos=[
+ {title:"아름다운 자연 풍경과 힐링 음악",channel:"Nature Studio",views:"조회수 12만회",time:"2일 전",duration:"12:48",img:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=800",cat:"음악"},
+ {title:"오늘의 감성 카페 투어 ☕",channel:"Daily Life",views:"조회수 8.4만회",time:"1일 전",duration:"08:32",img:"https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=800",cat:"여행"},
+ {title:"초보자를 위한 영상 편집 방법",channel:"디지털 교실",views:"조회수 3.2만회",time:"3일 전",duration:"15:20",img:"https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800",cat:"교육"},
+ {title:"바다 위의 평화로운 아침 풍경",channel:"Travel Korea",views:"조회수 25만회",time:"5일 전",duration:"09:15",img:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",cat:"여행"},
+ {title:"맛있는 홈메이드 브런치 만들기",channel:"오늘의 요리",views:"조회수 6.1만회",time:"4일 전",duration:"11:06",img:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800",cat:"요리"},
+ {title:"집중력을 높여주는 작업 음악",channel:"Focus Music",views:"조회수 41만회",time:"1주 전",duration:"1:02:14",img:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800",cat:"음악"},
+ {title:"도시의 야경을 담은 영상",channel:"City View",views:"조회수 9.7만회",time:"6일 전",duration:"06:42",img:"https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800",cat:"여행"},
+ {title:"깔끔한 데스크 셋업 아이디어",channel:"Work Space",views:"조회수 2.8만회",time:"2주 전",duration:"13:09",img:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800",cat:"기술"},
+ {title:"초록빛 숲속 산책 영상",channel:"Forest Walk",views:"조회수 17만회",time:"3일 전",duration:"18:22",img:"https://images.unsplash.com/photo-1448375240586-882707db888b?w=800",cat:"자연"}
+];
+const shorts=[
+ {title:"오늘의 멋진 풍경 🌿",channel:"Nature Studio",views:"조회수 2.1만회",img:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600"},
+ {title:"감성 가득한 카페",channel:"Daily Life",views:"조회수 8천회",img:"https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=600"},
+ {title:"푸른 바다 여행",channel:"Travel Korea",views:"조회수 5.4만회",img:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600"},
+ {title:"맛있는 한 끼",channel:"오늘의 요리",views:"조회수 1.2만회",img:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600"},
+ {title:"도시의 밤",channel:"City View",views:"조회수 3.7만회",img:"https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=600"}
+];
+let user=JSON.parse(localStorage.getItem("mytubeUser")||"null");
+let subs=JSON.parse(localStorage.getItem("mytubeSubs")||"[]");
+let category="전체",shortIndex=0;
+const main=document.getElementById("main");
+const save=()=>{localStorage.setItem("mytubeUser",JSON.stringify(user));localStorage.setItem("mytubeSubs",JSON.stringify(subs))};
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function setPage(page){document.querySelectorAll(".nav-item[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===page));if(page==="home")renderHome();if(page==="shorts")renderShorts();if(page==="subscriptions")renderSubscriptions();if(page==="channel")renderChannel();if(page==="history"||page==="liked")renderSimple(page)}
+function renderCards(list){if(!list.length)return '<div class="empty">검색 결과가 없습니다.</div>';return '<div class="video-grid">'+list.map((v,i)=>`<article class="video-card" data-video="${i}"><div class="thumb"><img loading="lazy" src="${v.img}" alt=""><span class="duration">${v.duration}</span></div><div class="video-info"><div class="channel-avatar">${esc(v.channel[0])}</div><div><p class="video-title">${esc(v.title)}</p><div class="video-meta">${esc(v.channel)}<br>${v.views} · ${v.time}</div></div></div></article>`).join("")+'</div>'}
+function renderHome(query=""){const cats=["전체","음악","여행","게임","요리","교육","기술","자연","최근에 업로드된 동영상"];main.innerHTML=`<div class="chips">${cats.map(c=>`<button class="chip ${category===c?'active':''}" data-cat="${c}">${c}</button>`).join("")}</div><div class="section-head"><h2>${query?`'${esc(query)}' 검색 결과`:"추천 동영상"}</h2></div>${renderCards(videos.filter(v=>(category==="전체"||category==="최근에 업로드된 동영상"||v.cat===category)&&(!query||(v.title+v.channel+v.cat).toLowerCase().includes(query.toLowerCase()))))}`;main.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderHome(query)});main.querySelectorAll("[data-video]").forEach(c=>c.onclick=()=>alert("동영상 재생 기능은 다음 개발 단계에서 연결할 예정입니다.\n선택한 영상: "+videos[+c.dataset.video].title))}
+function renderShorts(){main.innerHTML=`<div class="section-head"><h2>▣ Shorts</h2></div><p class="video-meta" style="margin:-8px 0 20px">짧은 세로형 영상을 둘러보세요.</p><div class="shorts-grid">${shorts.map((s,i)=>`<div class="short-card" data-short="${i}"><div class="short-thumb"><img loading="lazy" src="${s.img}" alt=""></div><div class="short-caption">${esc(s.title)}</div><div class="short-views">${s.views}</div></div>`).join("")}</div>`;main.querySelectorAll("[data-short]").forEach(c=>c.onclick=()=>openShort(+c.dataset.short))}
+function openShort(i){shortIndex=i;const s=shorts[i];document.getElementById("shortPlayerImg").src=s.img;document.getElementById("shortPlayerTitle").textContent=s.title;document.getElementById("shortPlayerMeta").textContent=s.channel+" · "+s.views;document.getElementById("shortsView").style.display="flex"}
+function renderSubscriptions(){main.innerHTML=`<h1 class="page-title">구독한 채널</h1>${!user?'<div class="empty">로그인하면 구독 목록을 관리할 수 있습니다.<br><br><button class="primary" onclick="document.getElementById(\\'loginOpen\\').click()">로그인</button></div>':subs.length?subs.map(s=>`<div style="display:flex;align-items:center;gap:15px;padding:14px 0;border-bottom:1px solid var(--line)"><div class="channel-avatar">${esc(s[0])}</div><div style="flex:1"><b>${esc(s)}</b><div class="video-meta">구독 중인 채널</div></div><button class="secondary" data-unsub="${esc(s)}">구독 취소</button></div>`).join(""):'<div class="empty">아직 구독한 채널이 없습니다.</div>'}`;main.querySelectorAll("[data-unsub]").forEach(b=>b.onclick=()=>{subs=subs.filter(s=>s!==b.dataset.unsub);save();renderSubscriptions();renderSideSubs()})}
+function renderChannel(){const name=user?.name||"나의 채널",about=user?.about||"채널 소개를 입력해 보세요.",banner=user?.banner||"";main.innerHTML=`<div class="channel-banner" style="${banner?`background-image:url('${banner}')`:""}"><button class="banner-edit" id="editBanner">📷 배너 이미지 변경</button></div><div class="channel-head"><div class="big-avatar">${esc(name[0]||"나")}</div><div style="flex:1"><h1>${esc(name)}</h1><p>@mytube_user · 구독자 0명 · 동영상 0개</p><p>${esc(about)}</p></div><button class="primary" id="editChannel">채널 수정</button></div><div class="channel-tabs"><button class="active">동영상</button><button>Shorts</button><button>재생목록</button></div><div class="empty">아직 업로드한 동영상이 없습니다.<br>동영상 업로드 기능은 다음 단계에서 추가할 수 있습니다.</div>`;document.getElementById("editBanner").onclick=()=>{if(!user){alert("먼저 데모 로그인으로 채널을 만들어 주세요.");return}document.getElementById("bannerFile").click()};document.getElementById("editChannel").onclick=()=>{if(!user){document.getElementById("loginModal").style.display="flex";return}document.getElementById("channelNameInput").value=user.name;document.getElementById("channelAboutInput").value=user.about||"";document.getElementById("channelModal").style.display="flex"}}
+function renderSimple(p){main.innerHTML=`<h1 class="page-title">${p==="history"?"시청 기록":"좋아요 표시한 동영상"}</h1><div class="empty">이 기능은 계정과 동영상 재생 기능을 연결할 때 활성화됩니다.</div>`}
+function renderSideSubs(){document.getElementById("sideSubscriptions").innerHTML=subs.length?subs.map(s=>`<div class="nav-item"><span class="channel-avatar" style="width:25px;height:25px;font-size:11px">${esc(s[0])}</span>${esc(s)}</div>`).join(""):'<div class="nav-note">구독한 채널이 여기에 표시됩니다.</div>'}
+document.querySelectorAll(".nav-item[data-page]").forEach(n=>n.onclick=()=>setPage(n.dataset.page));
+document.getElementById("loginOpen").onclick=()=>document.getElementById("loginModal").style.display="flex";
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).style.display="none");
+document.querySelectorAll("[data-provider]").forEach(b=>b.onclick=()=>alert(b.dataset.provider+" 로그인은 OAuth 서버 및 개발자 앱 등록 후 연결할 수 있습니다."));
+document.getElementById("demoLogin").onclick=()=>{user=user||{name:"MYTUBE 사용자",about:"나만의 채널에 오신 것을 환영합니다."};save();document.getElementById("loginModal").style.display="none";document.getElementById("loginOpen").textContent="◉ "+user.name;renderChannel()};
+document.getElementById("saveChannel").onclick=()=>{user=user||{};user.name=document.getElementById("channelNameInput").value.trim()||"나의 채널";user.about=document.getElementById("channelAboutInput").value.trim();save();document.getElementById("channelModal").style.display="none";document.getElementById("loginOpen").textContent="◉ "+user.name;renderChannel()};
+document.getElementById("bannerFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){alert("이미지는 2MB 이하로 선택해 주세요.");return}const r=new FileReader();r.onload=()=>{user.banner=r.result;save();renderChannel()};r.readAsDataURL(f)};
+document.getElementById("searchBtn").onclick=()=>renderHome(document.getElementById("searchInput").value.trim());
+document.getElementById("searchInput").onkeydown=e=>{if(e.key==="Enter")renderHome(e.target.value.trim())};
+document.getElementById("createBtn").onclick=()=>{if(!user){document.getElementById("loginModal").style.display="flex";return}alert("동영상 업로드 메뉴는 다음 개발 단계에서 추가할 예정입니다.")};
+document.getElementById("shortClose").onclick=()=>document.getElementById("shortsView").style.display="none";
+document.getElementById("shortNext").onclick=()=>openShort((shortIndex+1)%shorts.length);
+document.getElementById("shortLike").onclick=e=>{e.target.textContent=e.target.textContent==="♡"?"♥":"♡"};
+document.getElementById("menuToggle").onclick=()=>{const s=document.getElementById("sidebar");s.style.display=s.style.display==="none"?"block":"none"};
+if(user)document.getElementById("loginOpen").textContent="◉ "+user.name;
+renderSideSubs();renderHome();
+</script>
+</body>
+</html>
