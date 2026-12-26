@@ -167,7 +167,7 @@
       display: none;
       position: absolute;
       top: 46px; right: 0;
-      width: 240px;
+      width: 260px;
       background-color: #282828;
       border-radius: 12px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.6);
@@ -184,6 +184,15 @@
     }
     .profile-info strong { display: block; font-size: 14px; }
     .profile-info span { font-size: 12px; color: var(--text-secondary); }
+    .provider-badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #3f3f3f;
+      color: #e5e5e5;
+      margin-top: 3px;
+    }
     .profile-menu-item {
       width: 100%;
       text-align: left;
@@ -410,6 +419,94 @@
     .related-info .video-title { font-size: 14px; margin-bottom: 4px; }
     .related-info .video-channel, .related-info .video-stats { font-size: 12px; }
 
+    /* My Channel View */
+    .channel-view {
+      display: none;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding-top: 12px;
+    }
+    .channel-view.active { display: block; }
+
+    .channel-banner {
+      width: 100%;
+      height: 200px;
+      border-radius: 16px;
+      background: linear-gradient(120deg, #1e1b4b, #4c1d95 55%, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.22);
+      font-family: 'Playfair Display', serif;
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -2px;
+      user-select: none;
+    }
+    @media (max-width: 600px) { .channel-banner { height: 130px; font-size: 38px; } }
+
+    .channel-header-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      margin: 20px 0 24px;
+    }
+    .channel-big-avatar {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #a78bfa, #6366f1);
+      color: #fff;
+      font-size: 48px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    @media (max-width: 600px) { .channel-big-avatar { width: 84px; height: 84px; font-size: 34px; } }
+
+    .channel-details h1 { font-size: 30px; font-weight: 700; margin-bottom: 6px; }
+    .channel-meta-line { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+    .channel-bio-line { font-size: 14px; color: var(--text-secondary); margin-bottom: 14px; max-width: 600px; }
+    .channel-cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .channel-cta-btn {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+      padding: 9px 18px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .channel-cta-btn:hover { background-color: var(--bg-active); }
+    .channel-cta-btn.primary { background-color: #f1f1f1; color: #0f0f0f; }
+
+    .channel-tabs {
+      display: flex;
+      gap: 24px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 24px;
+    }
+    .channel-tab {
+      padding: 12px 4px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+    }
+    .channel-tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+    }
+
+    .channel-about-card {
+      background-color: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 680px;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    .channel-about-card h3 { font-size: 16px; margin-bottom: 10px; }
+
     .empty-msg {
       grid-column: 1 / -1;
       text-align: center;
@@ -418,7 +515,7 @@
       font-size: 16px;
     }
 
-    /* Modals (Login & Upload) */
+    /* Modals */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -438,12 +535,14 @@
       border-radius: 16px;
       padding: 24px;
       box-shadow: 0 12px 36px rgba(0,0,0,0.7);
+      max-height: 92vh;
+      overflow-y: auto;
     }
     .modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .modal-header h2 { font-size: 20px; font-weight: 700; }
     .modal-close {
@@ -453,6 +552,45 @@
       display: flex; align-items: center; justify-content: center;
     }
     .modal-close:hover { background-color: var(--bg-active); }
+
+    /* Social Login Buttons */
+    .social-login-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .social-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+    .social-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .social-google { background-color: #ffffff; color: #1f1f1f; }
+    .social-kakao { background-color: #fee500; color: #191919; }
+    .social-naver { background-color: #03c75a; color: #ffffff; }
+    .social-daum { background-color: #4684f7; color: #ffffff; }
+
+    .divider-or {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      margin: 14px 0 18px;
+    }
+    .divider-or::before, .divider-or::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-color);
+    }
 
     .form-group { margin-bottom: 14px; }
     .form-group label {
@@ -504,31 +642,13 @@
       margin-left: 4px;
     }
 
-    .upload-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
+    .upload-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .upload-tab {
-      flex: 1;
-      padding: 8px;
-      border-radius: 8px;
-      background-color: #2c2c2c;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary);
+      flex: 1; padding: 8px; border-radius: 8px;
+      background-color: #2c2c2c; font-size: 13px; font-weight: 500; color: var(--text-secondary);
     }
-    .upload-tab.active {
-      background-color: var(--text-primary);
-      color: #0f0f0f;
-    }
-
-    .notice-text {
-      font-size: 12px;
-      color: #aaa;
-      margin-top: 8px;
-      line-height: 1.4;
-    }
+    .upload-tab.active { background-color: var(--text-primary); color: #0f0f0f; }
+    .notice-text { font-size: 12px; color: #aaa; margin-top: 8px; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -570,8 +690,10 @@
           <div class="profile-info">
             <strong id="menuName">사용자</strong>
             <span id="menuEmail">user@jojoa.kr</span>
+            <div class="provider-badge" id="menuProvider">이메일</div>
           </div>
         </div>
+        <button class="profile-menu-item" id="myChannelBtn">👤 내 채널 보기</button>
         <button class="profile-menu-item" id="myVideosBtn">🎬 내 동영상</button>
         <button class="profile-menu-item" id="menuUploadBtn">➕ 동영상 업로드</button>
         <button class="profile-menu-item" id="logoutBtn">🚪 로그아웃</button>
@@ -585,6 +707,10 @@
       <div class="sidebar-item active" data-filter="전체">
         <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
         <span>홈</span>
+      </div>
+      <div class="sidebar-item" data-action="channel">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <span>내 채널</span>
       </div>
       <div class="sidebar-item" data-filter="내 동영상">
         <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>
@@ -616,11 +742,46 @@
 
     <!-- Main Area -->
     <main class="main-content" id="mainContent">
+      <!-- Home View -->
       <section id="homeView">
         <div class="chips-bar" id="chipsBar"></div>
         <div class="video-grid" id="videoGrid"></div>
       </section>
 
+      <!-- My Channel View -->
+      <section class="channel-view" id="channelView">
+        <div class="channel-banner">jojoa</div>
+        <div class="channel-header-info">
+          <div class="channel-big-avatar" id="chAvatar">J</div>
+          <div class="channel-details">
+            <h1 id="chName">채널명</h1>
+            <div class="channel-meta-line" id="chMeta">@handle · 구독자 0명 · 동영상 0개</div>
+            <div class="channel-bio-line" id="chBio">채널 소개가 아직 없습니다.</div>
+            <div class="channel-cta-row">
+              <button class="channel-cta-btn primary" id="chEditBtn">채널 맞춤설정</button>
+              <button class="channel-cta-btn" id="chUploadBtn">동영상 업로드</button>
+            </div>
+          </div>
+        </div>
+        <div class="channel-tabs">
+          <button class="channel-tab active" data-chtab="videos">동영상</button>
+          <button class="channel-tab" data-chtab="about">정보</button>
+        </div>
+        <div id="chVideosPane">
+          <div class="video-grid" id="chVideoGrid"></div>
+        </div>
+        <div id="chAboutPane" style="display:none;">
+          <div class="channel-about-card">
+            <h3>채널 설명</h3>
+            <p id="chAboutText"></p>
+            <br />
+            <h3>세부정보</h3>
+            <p id="chJoinInfo"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Watch View -->
       <section class="watch-view" id="watchView">
         <div class="watch-primary">
           <div class="player-container" id="playerContainer"></div>
@@ -664,9 +825,28 @@
   <div class="modal-overlay" id="authModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h2 id="authTitle">jojoa 로그인</h2>
+        <h2 id="authTitle">jojoa 간편 로그인 · 가입</h2>
         <button class="modal-close" data-close="authModal">×</button>
       </div>
+
+      <!-- Social Buttons -->
+      <div class="social-login-grid">
+        <button type="button" class="social-btn social-google" onclick="socialLogin('Google')">
+          <span>G</span> Google로 계속하기
+        </button>
+        <button type="button" class="social-btn social-kakao" onclick="socialLogin('Kakao')">
+          <span>K</span> 카카오로 계속하기
+        </button>
+        <button type="button" class="social-btn social-naver" onclick="socialLogin('Naver')">
+          <span>N</span> 네이버로 계속하기
+        </button>
+        <button type="button" class="social-btn social-daum" onclick="socialLogin('Daum')">
+          <span>D</span> 다음으로 계속하기
+        </button>
+      </div>
+
+      <div class="divider-or">또는 이메일로 로그인</div>
+
       <form id="authForm">
         <div class="form-group" id="nameGroup" style="display:none;">
           <label for="authName">채널명 (닉네임)</label>
@@ -684,552 +864,10 @@
       </form>
       <div class="auth-switch">
         <span id="authSwitchText">계정이 없으신가요?</span>
-        <button type="button" id="authSwitchBtn">회원가입</button>
+        <button type="button" id="authSwitchBtn">이메일 회원가입</button>
       </div>
     </div>
   </div>
 
-  <!-- Video Upload Modal -->
-  <div class="modal-overlay" id="uploadModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2>동영상 업로드</h2>
-        <button class="modal-close" data-close="uploadModal">×</button>
-      </div>
-      <div class="upload-tabs">
-        <button type="button" class="upload-tab active" data-mode="youtube">유튜브 링크 등록</button>
-        <button type="button" class="upload-tab" data-mode="file">내 PC 파일(.mp4)</button>
-      </div>
-      <form id="uploadForm">
-        <div class="form-group" id="youtubeGroup">
-          <label for="uploadYoutube">유튜브 영상 URL 또는 ID</label>
-          <input type="text" id="uploadYoutube" placeholder="https://youtu.be/... 또는 영상 ID" />
-        </div>
-        <div class="form-group" id="fileGroup" style="display:none;">
-          <label for="uploadFile">동영상 파일 선택</label>
-          <input type="file" id="uploadFile" accept="video/*" />
-          <p class="notice-text">※ GitHub 정적 페이지 특성상 내 PC 파일은 현재 브라우저에서만 즉시 재생됩니다. 모든 방문자에게 보이게 하려면 유튜브 링크 등록을 이용해 주세요.</p>
-        </div>
-        <div class="form-group">
-          <label for="uploadTitle">제목</label>
-          <input type="text" id="uploadTitle" required placeholder="동영상 제목을 입력하세요" />
-        </div>
-        <div class="form-group">
-          <label for="uploadCategory">카테고리</label>
-          <select id="uploadCategory">
-            <option value="브이로그">브이로그</option>
-            <option value="경제">경제</option>
-            <option value="뉴스">뉴스</option>
-            <option value="기술">기술</option>
-            <option value="음악">음악</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="uploadThumb">썸네일 이미지 주소 (선택)</label>
-          <input type="url" id="uploadThumb" placeholder="비워두면 기본 썸네일 자동 적용" />
-        </div>
-        <div class="form-group">
-          <label for="uploadDesc">설명</label>
-          <textarea id="uploadDesc" placeholder="동영상에 대한 설명을 입력하세요"></textarea>
-        </div>
-        <button type="submit" class="primary-btn">게시하기</button>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    const DEFAULT_VIDEOS = [
-      {
-        id: 1,
-        title: "2026년 한국 경제 전망과 핵심 변수 총정리",
-        channel: "jojoa 채널",
-        ownerEmail: "admin@jojoa.kr",
-        avatarColor: "#8b5cf6",
-        views: "조회수 12만회",
-        date: "2일 전",
-        duration: "14:22",
-        category: "경제",
-        likes: 3420,
-        thumbnail: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=640&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-        youtubeId: "",
-        description: "2026년 하반기 이후 주요 경제 지표와 환율, 금리 흐름을 알기 쉽게 정리한 분석 영상입니다."
-      },
-      {
-        id: 2,
-        title: "비 오는 날 듣기 좋은 잔잔한 로파이 플레이리스트",
-        channel: "jojoa 뮤직",
-        ownerEmail: "admin@jojoa.kr",
-        avatarColor: "#ec4899",
-        views: "조회수 8.5만회",
-        date: "1주 전",
-        duration: "45:10",
-        category: "음악",
-        likes: 2150,
-        thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=640&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        youtubeId: "",
-        description: "작업할 때나 휴식할 때 편안하게 틀어놓기 좋은 로파이 비트 모음입니다."
-      },
-      {
-        id: 3,
-        title: "오늘의 주요 시사 뉴스 브리핑 - 핵심만 10분 요약",
-        channel: "jojoa 뉴스",
-        ownerEmail: "admin@jojoa.kr",
-        avatarColor: "#3b82f6",
-        views: "조회수 5.1만회",
-        date: "1일 전",
-        duration: "10:05",
-        category: "뉴스",
-        likes: 980,
-        thumbnail: "https://images.unsplash.com/photo-1495020689067-958852a7765e?w=640&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-        youtubeId: "",
-        description: "놓치지 말아야 할 국내외 주요 이슈를 간결하게 요약해 드립니다."
-      },
-      {
-        id: 4,
-        title: "부산 해운대 주말 산책 브이로그 | 바다와 야경",
-        channel: "jojoa 일상",
-        ownerEmail: "admin@jojoa.kr",
-        avatarColor: "#f59e0b",
-        views: "조회수 2.9만회",
-        date: "5일 전",
-        duration: "12:18",
-        category: "브이로그",
-        likes: 870,
-        thumbnail: "https://images.unsplash.com/photo-1548115184-bc6544d06a58?w=640&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-        youtubeId: "",
-        description: "맑은 오후의 해운대 풍경과 저녁 노을, 야경을 담은 짧은 기록입니다."
-      }
-    ];
-
-    const CATEGORIES = ["전체", "경제", "뉴스", "기술", "음악", "브이로그"];
-
-    // Local Storage helpers
-    const savedUploads = JSON.parse(localStorage.getItem("jojoa_uploaded_videos") || "[]");
-    let videos = [...savedUploads, ...DEFAULT_VIDEOS];
-    let users = JSON.parse(localStorage.getItem("jojoa_users") || "[]");
-    let currentUser = JSON.parse(localStorage.getItem("jojoa_current_user") || "null");
-
-    let currentCategory = "전체";
-    let searchQuery = "";
-    let currentVideo = null;
-    let isSignupMode = false;
-    let uploadMode = "youtube";
-    const commentsStore = {};
-
-    const videoGrid = document.getElementById("videoGrid");
-    const chipsBar = document.getElementById("chipsBar");
-    const homeView = document.getElementById("homeView");
-    const watchView = document.getElementById("watchView");
-    const mainContent = document.getElementById("mainContent");
-    const sidebar = document.getElementById("sidebar");
-    const searchInput = document.getElementById("searchInput");
-
-    // Extract YouTube Video ID
-    function extractYoutubeId(input) {
-      const val = input.trim();
-      if (!val) return "";
-      if (/^[a-zA-Z0-9_-]{11}$/.test(val)) return val;
-      const match = val.match(/(?:v=|\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-      return match ? match[1] : "";
-    }
-
-    // Auth UI Update
-    function updateAuthUI() {
-      const authArea = document.getElementById("authArea");
-      const commentAvatar = document.getElementById("commentAvatar");
-
-      if (currentUser) {
-        const initial = (currentUser.name || "U")[0].toUpperCase();
-        authArea.innerHTML = `<div class="avatar-me" id="profileBtn" title="${currentUser.name}">${initial}</div>`;
-        document.getElementById("menuAvatar").textContent = initial;
-        document.getElementById("menuName").textContent = currentUser.name;
-        document.getElementById("menuEmail").textContent = currentUser.email;
-        commentAvatar.textContent = initial;
-
-        document.getElementById("profileBtn").addEventListener("click", e => {
-          e.stopPropagation();
-          document.getElementById("profileMenu").classList.toggle("open");
-        });
-      } else {
-        authArea.innerHTML = `
-          <button class="login-btn" id="openLoginBtn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="#3ea6ff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
-            로그인
-          </button>`;
-        document.getElementById("openLoginBtn").addEventListener("click", () => openModal("authModal"));
-        document.getElementById("profileMenu").classList.remove("open");
-        commentAvatar.textContent = "G";
-      }
-    }
-
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-    document.querySelectorAll("[data-close]").forEach(btn => {
-      btn.addEventListener("click", () => closeModal(btn.dataset.close));
-    });
-
-    document.addEventListener("click", () => {
-      document.getElementById("profileMenu").classList.remove("open");
-    });
-
-    // Switch Login / Signup
-    document.getElementById("authSwitchBtn").addEventListener("click", () => {
-      isSignupMode = !isSignupMode;
-      document.getElementById("authTitle").textContent = isSignupMode ? "jojoa 회원가입" : "jojoa 로그인";
-      document.getElementById("nameGroup").style.display = isSignupMode ? "block" : "none";
-      document.getElementById("authSubmitBtn").textContent = isSignupMode ? "가입하고 시작하기" : "로그인";
-      document.getElementById("authSwitchText").textContent = isSignupMode ? "이미 계정이 있으신가요?" : "계정이 없으신가요?";
-      document.getElementById("authSwitchBtn").textContent = isSignupMode ? "로그인" : "회원가입";
-    });
-
-    document.getElementById("authForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const email = document.getElementById("authEmail").value.trim().toLowerCase();
-      const pw = document.getElementById("authPw").value;
-      const name = document.getElementById("authName").value.trim();
-
-      if (isSignupMode) {
-        if (users.some(u => u.email === email)) {
-          alert("이미 가입된 이메일입니다.");
-          return;
-        }
-        const newUser = { email, pw, name: name || email.split("@")[0] };
-        users.push(newUser);
-        localStorage.setItem("jojoa_users", JSON.stringify(users));
-        currentUser = { email: newUser.email, name: newUser.name };
-      } else {
-        const found = users.find(u => u.email === email && u.pw === pw);
-        if (!found) {
-          alert("이메일 또는 비밀번호가 일치하지 않습니다. 처음 이용하신다면 회원가입을 진행해 주세요.");
-          return;
-        }
-        currentUser = { email: found.email, name: found.name };
-      }
-
-      localStorage.setItem("jojoa_current_user", JSON.stringify(currentUser));
-      updateAuthUI();
-      closeModal("authModal");
-      e.target.reset();
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      currentUser = null;
-      localStorage.removeItem("jojoa_current_user");
-      updateAuthUI();
-    });
-
-    // Upload Trigger
-    function triggerUpload() {
-      if (!currentUser) {
-        alert("동영상을 업로드하려면 먼저 로그인해 주세요.");
-        openModal("authModal");
-        return;
-      }
-      openModal("uploadModal");
-    }
-    document.getElementById("uploadTrigger").addEventListener("click", triggerUpload);
-    document.getElementById("menuUploadBtn").addEventListener("click", triggerUpload);
-    document.getElementById("myVideosBtn").addEventListener("click", () => {
-      currentCategory = "내 동영상";
-      updateSidebarActive();
-      renderChips();
-      renderVideos();
-      goHome();
-    });
-
-    document.querySelectorAll(".upload-tab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        uploadMode = tab.dataset.mode;
-        document.querySelectorAll(".upload-tab").forEach(t => t.classList.remove("active"));
-        tab.classList.add("active");
-        document.getElementById("youtubeGroup").style.display = uploadMode === "youtube" ? "block" : "none";
-        document.getElementById("fileGroup").style.display = uploadMode === "file" ? "block" : "none";
-      });
-    });
-
-    document.getElementById("uploadForm").addEventListener("submit", e => {
-      e.preventDefault();
-      if (!currentUser) return;
-
-      const title = document.getElementById("uploadTitle").value.trim();
-      const category = document.getElementById("uploadCategory").value;
-      const desc = document.getElementById("uploadDesc").value.trim() || "설명이 없습니다.";
-      const thumbInput = document.getElementById("uploadThumb").value.trim();
-
-      let youtubeId = "";
-      let videoUrl = "";
-      let thumbnail = thumbInput || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=640&q=80";
-
-      if (uploadMode === "youtube") {
-        youtubeId = extractYoutubeId(document.getElementById("uploadYoutube").value);
-        if (!youtubeId) {
-          alert("올바른 유튜브 영상 URL 또는 11자리 영상 ID를 입력해 주세요.");
-          return;
-        }
-        if (!thumbInput) {
-          thumbnail = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-        }
-      } else {
-        const fileInput = document.getElementById("uploadFile");
-        if (!fileInput.files || !fileInput.files[0]) {
-          alert("업로드할 동영상 파일을 선택해 주세요.");
-          return;
-        }
-        videoUrl = URL.createObjectURL(fileInput.files[0]);
-      }
-
-      const newVideo = {
-        id: Date.now(),
-        title,
-        channel: currentUser.name,
-        ownerEmail: currentUser.email,
-        avatarColor: "#8b5cf6",
-        views: "조회수 1회",
-        date: "방금 전",
-        duration: uploadMode === "youtube" ? "YouTube" : "내 영상",
-        category,
-        likes: 0,
-        thumbnail,
-        videoUrl,
-        youtubeId,
-        description: desc
-      };
-
-      videos.unshift(newVideo);
-
-      if (uploadMode === "youtube") {
-        savedUploads.unshift(newVideo);
-        localStorage.setItem("jojoa_uploaded_videos", JSON.stringify(savedUploads));
-      }
-
-      closeModal("uploadModal");
-      e.target.reset();
-      currentCategory = "전체";
-      updateSidebarActive();
-      renderChips();
-      renderVideos();
-      goHome();
-    });
-
-    // Render Chips
-    function renderChips() {
-      chipsBar.innerHTML = CATEGORIES.map(cat => `
-        <button class="chip ${cat === currentCategory ? "active" : ""}" data-cat="${cat}">${cat}</button>
-      `).join("");
-      chipsBar.querySelectorAll(".chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          currentCategory = btn.dataset.cat;
-          updateSidebarActive();
-          renderChips();
-          renderVideos();
-        });
-      });
-    }
-
-    function updateSidebarActive() {
-      document.querySelectorAll(".sidebar-item").forEach(item => {
-        item.classList.toggle("active", item.dataset.filter === currentCategory);
-      });
-    }
-
-    function renderVideos() {
-      const filtered = videos.filter(v => {
-        if (currentCategory === "내 동영상") {
-          return currentUser && v.ownerEmail === currentUser.email;
-        }
-        const matchCat = currentCategory === "전체" || v.category === currentCategory;
-        const q = searchQuery.trim().toLowerCase();
-        const matchSearch = !q || v.title.toLowerCase().includes(q) || v.channel.toLowerCase().includes(q);
-        return matchCat && matchSearch;
-      });
-
-      if (filtered.length === 0) {
-        const msg = currentCategory === "내 동영상" && !currentUser
-          ? "로그인 후 내가 업로드한 동영상을 확인할 수 있습니다."
-          : "조건에 맞는 동영상이 없습니다.";
-        videoGrid.innerHTML = `<div class="empty-msg">${msg}</div>`;
-        return;
-      }
-
-      videoGrid.innerHTML = filtered.map(v => `
-        <article class="video-card" data-id="${v.id}">
-          <div class="thumb-wrap">
-            <img src="${v.thumbnail}" alt="${v.title}" loading="lazy" />
-            <span class="duration-badge">${v.duration}</span>
-          </div>
-          <div class="video-meta">
-            <div class="channel-avatar" style="background-color:${v.avatarColor}">${v.channel[0]}</div>
-            <div class="video-info">
-              <h3 class="video-title">${v.title}</h3>
-              <div class="video-channel">${v.channel}</div>
-              <div class="video-stats">${v.views} · ${v.date}</div>
-            </div>
-          </div>
-        </article>
-      `).join("");
-
-      videoGrid.querySelectorAll(".video-card").forEach(card => {
-        card.addEventListener("click", () => openWatchView(Number(card.dataset.id)));
-      });
-    }
-
-    function openWatchView(videoId) {
-      const video = videos.find(v => v.id === videoId);
-      if (!video) return;
-      currentVideo = video;
-
-      homeView.style.display = "none";
-      sidebar.style.display = "none";
-      mainContent.classList.add("watch-mode");
-      watchView.classList.add("active");
-      window.scrollTo(0, 0);
-
-      const playerContainer = document.getElementById("playerContainer");
-      if (video.youtubeId) {
-        playerContainer.innerHTML = `<iframe src="https://www.youtube.com/embed/${video.youtubeId}?autoplay=1" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
-      } else {
-        playerContainer.innerHTML = `<video src="${video.videoUrl}" controls autoplay playsinline poster="${video.thumbnail}"></video>`;
-      }
-
-      document.getElementById("watchTitle").textContent = video.title;
-      document.getElementById("watchChannel").textContent = video.channel;
-      const avatar = document.getElementById("watchAvatar");
-      avatar.textContent = video.channel[0];
-      avatar.style.backgroundColor = video.avatarColor;
-      document.getElementById("likeCount").textContent = video.likes.toLocaleString();
-      document.getElementById("watchStats").textContent = `${video.views} · ${video.date}`;
-      document.getElementById("watchDesc").textContent = video.description;
-
-      const subBtn = document.getElementById("subBtn");
-      subBtn.classList.remove("subscribed");
-      subBtn.textContent = "구독";
-
-      renderComments();
-      renderRelated(video.id);
-    }
-
-    function goHome() {
-      currentVideo = null;
-      document.getElementById("playerContainer").innerHTML = "";
-      watchView.classList.remove("active");
-      mainContent.classList.remove("watch-mode");
-      sidebar.style.display = "";
-      homeView.style.display = "";
-      window.scrollTo(0, 0);
-    }
-
-    function renderRelated(currentId) {
-      const related = videos.filter(v => v.id !== currentId);
-      const list = document.getElementById("relatedList");
-      list.innerHTML = related.map(v => `
-        <div class="related-card" data-id="${v.id}">
-          <div class="related-thumb">
-            <img src="${v.thumbnail}" alt="${v.title}" />
-            <span class="duration-badge">${v.duration}</span>
-          </div>
-          <div class="related-info">
-            <h4 class="video-title">${v.title}</h4>
-            <div class="video-channel">${v.channel}</div>
-            <div class="video-stats">${v.views} · ${v.date}</div>
-          </div>
-        </div>
-      `).join("");
-      list.querySelectorAll(".related-card").forEach(card => {
-        card.addEventListener("click", () => openWatchView(Number(card.dataset.id)));
-      });
-    }
-
-    function renderComments() {
-      if (!currentVideo) return;
-      const list = commentsStore[currentVideo.id] || [];
-      document.getElementById("commentHeading").textContent = `댓글 ${list.length}개`;
-      document.getElementById("commentsList").innerHTML = list.map(c => `
-        <div class="comment-item">
-          <div class="channel-avatar" style="background-color:#4f46e5;width:32px;height:32px;min-width:32px;font-size:12px;">${c.author[0]}</div>
-          <div class="comment-body">
-            <strong>${c.author}</strong><span>${c.time}</span>
-            <p>${c.text}</p>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    // Events
-    document.getElementById("menuToggle").addEventListener("click", () => {
-      if (watchView.classList.contains("active")) { goHome(); return; }
-      sidebar.classList.toggle("collapsed");
-      mainContent.classList.toggle("expanded");
-    });
-
-    document.getElementById("logoHome").addEventListener("click", () => {
-      searchQuery = ""; searchInput.value = ""; currentCategory = "전체";
-      updateSidebarActive(); renderChips(); renderVideos(); goHome();
-    });
-
-    document.querySelectorAll(".sidebar-item").forEach(item => {
-      item.addEventListener("click", () => {
-        currentCategory = item.dataset.filter;
-        updateSidebarActive(); renderChips(); renderVideos();
-        if (watchView.classList.contains("active")) goHome();
-      });
-    });
-
-    document.getElementById("searchBtn").addEventListener("click", () => {
-      searchQuery = searchInput.value;
-      if (watchView.classList.contains("active")) goHome();
-      renderVideos();
-    });
-    searchInput.addEventListener("keydown", e => {
-      if (e.key === "Enter") {
-        searchQuery = searchInput.value;
-        if (watchView.classList.contains("active")) goHome();
-        renderVideos();
-      }
-    });
-
-    document.getElementById("subBtn").addEventListener("click", e => {
-      const btn = e.currentTarget;
-      const isSub = btn.classList.toggle("subscribed");
-      btn.textContent = isSub ? "구독중" : "구독";
-    });
-    document.getElementById("likeBtn").addEventListener("click", () => {
-      if (!currentVideo) return;
-      currentVideo.likes += 1;
-      document.getElementById("likeCount").textContent = currentVideo.likes.toLocaleString();
-    });
-    document.getElementById("shareBtn").addEventListener("click", () => {
-      navigator.clipboard?.writeText(window.location.href);
-      alert("현재 페이지 주소가 복사되었습니다.");
-    });
-
-    document.getElementById("commentSubmit").addEventListener("click", () => {
-      if (!currentUser) {
-        alert("댓글을 작성하려면 먼저 로그인해 주세요.");
-        openModal("authModal");
-        return;
-      }
-      const input = document.getElementById("commentInput");
-      const text = input.value.trim();
-      if (!text || !currentVideo) return;
-      if (!commentsStore[currentVideo.id]) commentsStore[currentVideo.id] = [];
-      commentsStore[currentVideo.id].unshift({
-        author: currentUser.name,
-        time: "방금 전",
-        text: text.replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      });
-      input.value = "";
-      renderComments();
-    });
-
-    // Init
-    updateAuthUI();
-    renderChips();
-    renderVideos();
-  </script>
-</body>
-</html>
+  <!-- Channel Edit Modal -->
+  <div class
