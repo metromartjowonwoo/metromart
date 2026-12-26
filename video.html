@@ -24,6 +24,8 @@
   .nav-search{flex:1;max-width:520px;margin:0 auto;display:flex;background:var(--bg3);border:1px solid var(--border2);border-radius:22px;overflow:hidden;}
   .nav-search input{flex:1;background:none;border:none;outline:none;color:var(--text);font:inherit;font-size:14px;padding:9px 18px;}
   .nav-search input::placeholder{color:var(--text3);}
+  .nav-search input[type=search]{-webkit-appearance:none;appearance:none;}
+  .nav-search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
   .nav-search:focus-within{border-color:var(--accent);}
   .btn{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:9px 18px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap;}
   .btn:hover{background:var(--accent2);}
@@ -36,6 +38,15 @@
   .nav-link:hover{color:var(--text);}
 
   main{max-width:1280px;margin:0 auto;padding:1.8rem 1.5rem 4rem;}
+  .search-banner{display:flex;align-items:center;gap:1rem;margin:0 0 1.8rem;padding:.9rem 1.2rem;border-radius:18px;text-decoration:none;color:var(--text);
+    background:linear-gradient(135deg,rgba(52,211,153,.14),rgba(123,110,246,.22));border:1px solid rgba(167,139,250,.45);
+    box-shadow:0 0 36px rgba(123,110,246,.18);transition:transform .2s,box-shadow .2s,border-color .2s;}
+  .search-banner:hover{transform:translateY(-3px);border-color:var(--accent2);box-shadow:0 8px 44px rgba(123,110,246,.38);}
+  .sb-icon{width:46px;height:46px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .sb-text{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .sb-text b{font-family:'DM Serif Display',serif;font-size:19px;font-weight:400;}
+  .sb-text small{font-size:12px;color:var(--text2);}
+  .sb-go{font-size:13px;font-weight:500;color:var(--accent2);white-space:nowrap;}
   .head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1.4rem;}
   .head h2{font-family:'DM Serif Display',serif;font-size:28px;letter-spacing:-0.5px;font-weight:400;}
   .head span{font-size:12px;color:var(--text3);}
@@ -89,7 +100,7 @@
   .pdesc{font-size:14px;color:var(--text2);line-height:1.7;white-space:pre-wrap;margin-bottom:1.4rem;}
 
   @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
-  @media(max-width:640px){.nav-link,.logo small{display:none;}.nav-search{margin:0;min-width:0;}nav{gap:.5rem;padding:0 1rem;}.nav-user{display:none;}}
+  @media(max-width:640px){.sb-go{display:none;}.search-banner{padding:.8rem 1rem;}.nav-link,.logo small{display:none;}.nav-search{margin:0;min-width:0;}nav{gap:.5rem;padding:0 1rem;}.nav-user{display:none;}}
 </style>
 </head>
 <body>
@@ -97,7 +108,7 @@
 <nav>
   <a class="logo" href="video.html">jo<span>jo</span>a<small>video</small></a>
   <div class="nav-search">
-    <input id="search" type="text" placeholder="영상 검색..." oninput="render()"/>
+    <input id="search" name="video-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영상 검색..." oninput="render()"/>
   </div>
   <a class="nav-link" href="index.html">웹 검색</a>
   <span id="userArea"></span>
@@ -105,6 +116,13 @@
 </nav>
 
 <main>
+  <a class="search-banner" href="index.html">
+    <span class="sb-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+    </span>
+    <span class="sb-text"><b>jojoa 검색</b><small>웹 전체를 한 번에 검색해보세요</small></span>
+    <span class="sb-go">검색하러 가기 →</span>
+  </a>
   <div class="head">
     <h2>전체 영상</h2>
     <span id="count"></span>
@@ -143,19 +161,21 @@
       <div id="tabLogin" class="tab on" onclick="setAuthMode('login')">로그인</div>
       <div id="tabSignup" class="tab" onclick="setAuthMode('signup')">회원가입</div>
     </div>
-    <div id="nickWrap" style="display:none">
-      <label>닉네임 (영상에 표시돼요)</label>
-      <input id="aNick" type="text" maxlength="20" placeholder="2~20자"/>
-    </div>
-    <label>이메일</label>
-    <input id="aEmail" type="email" autocomplete="email" placeholder="example@email.com"/>
-    <label>비밀번호</label>
-    <input id="aPw" type="password" autocomplete="current-password" placeholder="6자 이상" onkeydown="if(event.key==='Enter')submitAuth()"/>
-    <div id="authMsg" class="msg"></div>
-    <div class="actions">
-      <button class="btn ghost" onclick="closeAuth()">취소</button>
-      <button id="authBtn" class="btn" onclick="submitAuth()">로그인</button>
-    </div>
+    <form id="authForm" onsubmit="event.preventDefault();submitAuth();">
+      <div id="nickWrap" style="display:none">
+        <label>닉네임 (영상에 표시돼요)</label>
+        <input id="aNick" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="2~20자"/>
+      </div>
+      <label>이메일</label>
+      <input id="aEmail" name="email" type="email" autocomplete="username" placeholder="example@email.com"/>
+      <label>비밀번호</label>
+      <input id="aPw" name="password" type="password" autocomplete="current-password" placeholder="6자 이상"/>
+      <div id="authMsg" class="msg"></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" onclick="closeAuth()">취소</button>
+        <button id="authBtn" type="submit" class="btn">로그인</button>
+      </div>
+    </form>
   </div>
 </div>
 
