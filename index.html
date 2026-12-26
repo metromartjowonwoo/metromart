@@ -250,6 +250,15 @@
     .sidebar.collapsed .hide-on-collapse { display: none; }
     .sidebar-section-title { font-size: 14px; font-weight: 500; padding: 6px 12px; }
 
+    .sidebar-sub-dot {
+      width: 24px; height: 24px; min-width: 24px;
+      border-radius: 50%;
+      background-color: #6366f1;
+      color: #fff;
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+
     /* Main Content */
     .main-content {
       flex: 1;
@@ -340,6 +349,159 @@
     }
     .video-channel, .video-stats { font-size: 14px; color: var(--text-secondary); line-height: 1.3; }
 
+    /* Shorts View */
+    .shorts-view {
+      display: none;
+      height: calc(100vh - var(--header-height) - 24px);
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding-top: 12px;
+    }
+    .shorts-view.active { display: flex; }
+
+    .shorts-stage {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+      height: 100%;
+      max-height: 760px;
+    }
+
+    .shorts-card {
+      position: relative;
+      height: 100%;
+      aspect-ratio: 9 / 16;
+      max-width: calc(100vw - 110px);
+      border-radius: 16px;
+      overflow: hidden;
+      background-color: #000;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    }
+    .shorts-card video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .shorts-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 40px 16px 18px;
+      background: linear-gradient(to top, rgba(0,0,0,0.88), transparent);
+      color: #fff;
+    }
+    .shorts-channel-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .shorts-channel-row strong { font-size: 14px; }
+    .shorts-sub-btn {
+      background-color: #f1f1f1;
+      color: #0f0f0f;
+      padding: 5px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .shorts-sub-btn.subscribed {
+      background-color: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .shorts-title {
+      font-size: 15px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .shorts-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding-bottom: 12px;
+    }
+    .shorts-act-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+    .shorts-act-circle {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background-color: var(--bg-hover);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      transition: background-color 0.2s;
+    }
+    .shorts-act-circle:hover { background-color: var(--bg-active); }
+
+    .shorts-nav-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .shorts-nav-btn {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shorts-nav-btn:hover { background-color: var(--bg-active); }
+    @media (max-width: 720px) { .shorts-nav-btns { display: none; } }
+
+    /* Subscriptions View */
+    .subs-view {
+      display: none;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding-top: 20px;
+    }
+    .subs-view.active { display: block; }
+    .subs-heading {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .subs-channel-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .sub-channel-card {
+      background-color: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sub-channel-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sub-channel-left strong { display: block; font-size: 15px; }
+    .sub-channel-left span { font-size: 12px; color: var(--text-secondary); }
+    .unsub-btn {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+      padding: 7px 14px;
+      border-radius: 18px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .unsub-btn:hover { background-color: #ef4444; color: #fff; }
+
     /* Watch View */
     .watch-view {
       display: none;
@@ -429,445 +591,16 @@
     .channel-view.active { display: block; }
 
     .channel-banner {
+      position: relative;
       width: 100%;
-      height: 200px;
+      height: 210px;
       border-radius: 16px;
       background: linear-gradient(120deg, #1e1b4b, #4c1d95 55%, #7c3aed);
+      background-size: cover;
+      background-position: center;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: rgba(255,255,255,0.22);
+      color: rgba(255,255,255,0.25);
       font-family: 'Playfair Display', serif;
       font-size: 56px;
-      font-weight: 900;
-      letter-spacing: -2px;
-      user-select: none;
-    }
-    @media (max-width: 600px) { .channel-banner { height: 130px; font-size: 38px; } }
-
-    .channel-header-info {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 24px;
-      margin: 20px 0 24px;
-    }
-    .channel-big-avatar {
-      width: 120px; height: 120px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #a78bfa, #6366f1);
-      color: #fff;
-      font-size: 48px;
-      font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    @media (max-width: 600px) { .channel-big-avatar { width: 84px; height: 84px; font-size: 34px; } }
-
-    .channel-details h1 { font-size: 30px; font-weight: 700; margin-bottom: 6px; }
-    .channel-meta-line { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
-    .channel-bio-line { font-size: 14px; color: var(--text-secondary); margin-bottom: 14px; max-width: 600px; }
-    .channel-cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
-    .channel-cta-btn {
-      background-color: var(--bg-hover);
-      color: var(--text-primary);
-      padding: 9px 18px;
-      border-radius: 20px;
-      font-size: 14px;
-      font-weight: 500;
-    }
-    .channel-cta-btn:hover { background-color: var(--bg-active); }
-    .channel-cta-btn.primary { background-color: #f1f1f1; color: #0f0f0f; }
-
-    .channel-tabs {
-      display: flex;
-      gap: 24px;
-      border-bottom: 1px solid var(--border-color);
-      margin-bottom: 24px;
-    }
-    .channel-tab {
-      padding: 12px 4px;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      border-bottom: 2px solid transparent;
-    }
-    .channel-tab.active {
-      color: var(--text-primary);
-      border-bottom-color: var(--text-primary);
-    }
-
-    .channel-about-card {
-      background-color: var(--bg-secondary);
-      border-radius: 12px;
-      padding: 20px;
-      max-width: 680px;
-      line-height: 1.7;
-      font-size: 14px;
-    }
-    .channel-about-card h3 { font-size: 16px; margin-bottom: 10px; }
-
-    .empty-msg {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 80px 20px;
-      color: var(--text-secondary);
-      font-size: 16px;
-    }
-
-    /* Modals */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.72);
-      z-index: 2000;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-overlay.open { display: flex; }
-
-    .modal-box {
-      width: 100%;
-      max-width: 460px;
-      background-color: #212121;
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 12px 36px rgba(0,0,0,0.7);
-      max-height: 92vh;
-      overflow-y: auto;
-    }
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-    }
-    .modal-header h2 { font-size: 20px; font-weight: 700; }
-    .modal-close {
-      width: 34px; height: 34px;
-      border-radius: 50%;
-      font-size: 20px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .modal-close:hover { background-color: var(--bg-active); }
-
-    /* Social Login Buttons */
-    .social-login-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .social-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 12px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      transition: transform 0.12s, opacity 0.2s;
-    }
-    .social-btn:hover { opacity: 0.92; transform: translateY(-1px); }
-    .social-google { background-color: #ffffff; color: #1f1f1f; }
-    .social-kakao { background-color: #fee500; color: #191919; }
-    .social-naver { background-color: #03c75a; color: #ffffff; }
-    .social-daum { background-color: #4684f7; color: #ffffff; }
-
-    .divider-or {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--text-secondary);
-      font-size: 12px;
-      margin: 14px 0 18px;
-    }
-    .divider-or::before, .divider-or::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background-color: var(--border-color);
-    }
-
-    .form-group { margin-bottom: 14px; }
-    .form-group label {
-      display: block;
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      width: 100%;
-      background-color: #121212;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      color: var(--text-primary);
-      padding: 10px 12px;
-      font-size: 14px;
-      font-family: inherit;
-      outline: none;
-    }
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus { border-color: var(--accent-purple); }
-    .form-group textarea { resize: vertical; min-height: 76px; }
-
-    .primary-btn {
-      width: 100%;
-      background-color: var(--accent-purple);
-      color: #0f0f0f;
-      font-weight: 700;
-      font-size: 15px;
-      padding: 11px;
-      border-radius: 24px;
-      margin-top: 8px;
-      transition: opacity 0.2s;
-    }
-    .primary-btn:hover { opacity: 0.9; }
-
-    .auth-switch {
-      text-align: center;
-      margin-top: 14px;
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-    .auth-switch button {
-      color: var(--accent-purple);
-      font-weight: 500;
-      margin-left: 4px;
-    }
-
-    .upload-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-    .upload-tab {
-      flex: 1; padding: 8px; border-radius: 8px;
-      background-color: #2c2c2c; font-size: 13px; font-weight: 500; color: var(--text-secondary);
-    }
-    .upload-tab.active { background-color: var(--text-primary); color: #0f0f0f; }
-    .notice-text { font-size: 12px; color: #aaa; margin-top: 8px; line-height: 1.4; }
-  </style>
-</head>
-<body>
-  <!-- Header -->
-  <header class="header">
-    <div class="header-left">
-      <button class="icon-btn" id="menuToggle" aria-label="메뉴">
-        <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
-      </button>
-      <div class="logo" id="logoHome" title="jojoa 홈">
-        <span class="w">j</span><span class="w">o</span><span class="p">j</span><span class="p-normal">o</span><span class="w">a</span><span class="kr">KR</span>
-      </div>
-    </div>
-
-    <div class="header-center">
-      <div class="search-box">
-        <input type="text" id="searchInput" placeholder="검색" />
-        <button class="search-btn" id="searchBtn" aria-label="검색">
-          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="header-right">
-      <button class="icon-btn" id="uploadTrigger" title="동영상 업로드" aria-label="동영상 업로드">
-        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4zM14 13h-3v3H9v-3H6v-2h3V8h2v3h3v2z"/></svg>
-      </button>
-
-      <div id="authArea">
-        <button class="login-btn" id="openLoginBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="#3ea6ff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
-          로그인
-        </button>
-      </div>
-
-      <div class="profile-menu" id="profileMenu">
-        <div class="profile-header">
-          <div class="avatar-me" id="menuAvatar">J</div>
-          <div class="profile-info">
-            <strong id="menuName">사용자</strong>
-            <span id="menuEmail">user@jojoa.kr</span>
-            <div class="provider-badge" id="menuProvider">이메일</div>
-          </div>
-        </div>
-        <button class="profile-menu-item" id="myChannelBtn">👤 내 채널 보기</button>
-        <button class="profile-menu-item" id="myVideosBtn">🎬 내 동영상</button>
-        <button class="profile-menu-item" id="menuUploadBtn">➕ 동영상 업로드</button>
-        <button class="profile-menu-item" id="logoutBtn">🚪 로그아웃</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="app-container">
-    <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-item active" data-filter="전체">
-        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-        <span>홈</span>
-      </div>
-      <div class="sidebar-item" data-action="channel">
-        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-        <span>내 채널</span>
-      </div>
-      <div class="sidebar-item" data-filter="내 동영상">
-        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>
-        <span>내 동영상</span>
-      </div>
-      <div class="sidebar-divider"></div>
-      <div class="sidebar-section-title">탐색</div>
-      <div class="sidebar-item hide-on-collapse" data-filter="음악">
-        <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-        <span>음악</span>
-      </div>
-      <div class="sidebar-item hide-on-collapse" data-filter="뉴스">
-        <svg viewBox="0 0 24 24"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.9 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/></svg>
-        <span>뉴스</span>
-      </div>
-      <div class="sidebar-item hide-on-collapse" data-filter="경제">
-        <svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>
-        <span>경제</span>
-      </div>
-      <div class="sidebar-item hide-on-collapse" data-filter="기술">
-        <svg viewBox="0 0 24 24"><path d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>
-        <span>기술</span>
-      </div>
-      <div class="sidebar-item hide-on-collapse" data-filter="브이로그">
-        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-        <span>브이로그</span>
-      </div>
-    </aside>
-
-    <!-- Main Area -->
-    <main class="main-content" id="mainContent">
-      <!-- Home View -->
-      <section id="homeView">
-        <div class="chips-bar" id="chipsBar"></div>
-        <div class="video-grid" id="videoGrid"></div>
-      </section>
-
-      <!-- My Channel View -->
-      <section class="channel-view" id="channelView">
-        <div class="channel-banner">jojoa</div>
-        <div class="channel-header-info">
-          <div class="channel-big-avatar" id="chAvatar">J</div>
-          <div class="channel-details">
-            <h1 id="chName">채널명</h1>
-            <div class="channel-meta-line" id="chMeta">@handle · 구독자 0명 · 동영상 0개</div>
-            <div class="channel-bio-line" id="chBio">채널 소개가 아직 없습니다.</div>
-            <div class="channel-cta-row">
-              <button class="channel-cta-btn primary" id="chEditBtn">채널 맞춤설정</button>
-              <button class="channel-cta-btn" id="chUploadBtn">동영상 업로드</button>
-            </div>
-          </div>
-        </div>
-        <div class="channel-tabs">
-          <button class="channel-tab active" data-chtab="videos">동영상</button>
-          <button class="channel-tab" data-chtab="about">정보</button>
-        </div>
-        <div id="chVideosPane">
-          <div class="video-grid" id="chVideoGrid"></div>
-        </div>
-        <div id="chAboutPane" style="display:none;">
-          <div class="channel-about-card">
-            <h3>채널 설명</h3>
-            <p id="chAboutText"></p>
-            <br />
-            <h3>세부정보</h3>
-            <p id="chJoinInfo"></p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Watch View -->
-      <section class="watch-view" id="watchView">
-        <div class="watch-primary">
-          <div class="player-container" id="playerContainer"></div>
-          <h1 class="watch-title" id="watchTitle"></h1>
-          <div class="watch-actions-bar">
-            <div class="channel-box">
-              <div class="channel-avatar" id="watchAvatar"></div>
-              <div class="channel-text">
-                <h4 id="watchChannel"></h4>
-                <span>구독자 1.2만명</span>
-              </div>
-              <button class="sub-btn" id="subBtn">구독</button>
-            </div>
-            <div class="action-pills">
-              <button class="pill-btn" id="likeBtn">👍 <span id="likeCount">0</span></button>
-              <button class="pill-btn" id="shareBtn">↗ 공유</button>
-            </div>
-          </div>
-          <div class="desc-box">
-            <div class="desc-stats" id="watchStats"></div>
-            <p id="watchDesc"></p>
-          </div>
-          <div class="comments-section">
-            <h3 id="commentHeading">댓글 0개</h3>
-            <div class="comment-form">
-              <div class="avatar-me" id="commentAvatar">J</div>
-              <div class="comment-input-wrap">
-                <input type="text" class="comment-input" id="commentInput" placeholder="댓글 추가..." />
-                <button class="comment-submit" id="commentSubmit">등록</button>
-              </div>
-            </div>
-            <div id="commentsList"></div>
-          </div>
-        </div>
-        <aside class="related-list" id="relatedList"></aside>
-      </section>
-    </main>
-  </div>
-
-  <!-- Login / Signup Modal -->
-  <div class="modal-overlay" id="authModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2 id="authTitle">jojoa 간편 로그인 · 가입</h2>
-        <button class="modal-close" data-close="authModal">×</button>
-      </div>
-
-      <!-- Social Buttons -->
-      <div class="social-login-grid">
-        <button type="button" class="social-btn social-google" onclick="socialLogin('Google')">
-          <span>G</span> Google로 계속하기
-        </button>
-        <button type="button" class="social-btn social-kakao" onclick="socialLogin('Kakao')">
-          <span>K</span> 카카오로 계속하기
-        </button>
-        <button type="button" class="social-btn social-naver" onclick="socialLogin('Naver')">
-          <span>N</span> 네이버로 계속하기
-        </button>
-        <button type="button" class="social-btn social-daum" onclick="socialLogin('Daum')">
-          <span>D</span> 다음으로 계속하기
-        </button>
-      </div>
-
-      <div class="divider-or">또는 이메일로 로그인</div>
-
-      <form id="authForm">
-        <div class="form-group" id="nameGroup" style="display:none;">
-          <label for="authName">채널명 (닉네임)</label>
-          <input type="text" id="authName" placeholder="예: 조아TV" />
-        </div>
-        <div class="form-group">
-          <label for="authEmail">이메일</label>
-          <input type="email" id="authEmail" required placeholder="example@jojoa.kr" />
-        </div>
-        <div class="form-group">
-          <label for="authPw">비밀번호</label>
-          <input type="password" id="authPw" required placeholder="비밀번호 입력" />
-        </div>
-        <button type="submit" class="primary-btn" id="authSubmitBtn">로그인</button>
-      </form>
-      <div class="auth-switch">
-        <span id="authSwitchText">계정이 없으신가요?</span>
-        <button type="button" id="authSwitchBtn">이메일 회원가입</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Channel Edit Modal -->
-  <div class
