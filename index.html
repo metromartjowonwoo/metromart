@@ -3,27 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JOJOA Tube — 동영상 플랫폼 프로토타입</title>
+  <title>jojoa — 동영상 플랫폼</title>
   <style>
     :root {
-      --bg-main: #0f0f0f;
-      --bg-elevated: #181818;
-      --bg-surface: #212121;
-      --bg-hover: #272727;
-      --bg-chip: #272727;
-      --bg-chip-active: #f1f1f1;
-      --text-primary: #f1f1f1;
-      --text-secondary: #aaaaaa;
-      --text-chip-active: #0f0f0f;
+      --bg-main: #0b0b0d;
+      --bg-elevated: #141418;
+      --bg-surface: #1d1d24;
+      --bg-hover: #262630;
+      --bg-chip: #22222b;
+      --bg-chip-active: #f3f4f6;
+      --text-primary: #f3f4f6;
+      --text-secondary: #a1a1aa;
+      --text-chip-active: #0b0b0d;
       --border-subtle: rgba(255, 255, 255, 0.12);
-      --accent: #ff0033;
-      --accent-hover: #cc0029;
-      --header-h: 56px;
+      --accent: #a78bfa;
+      --accent-strong: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --header-h: 58px;
       --sidebar-w: 240px;
       --sidebar-mini-w: 72px;
       --radius-md: 12px;
       --radius-sm: 8px;
       --font-sans: "Pretendard", "Noto Sans KR", "Roboto", system-ui, -apple-system, sans-serif;
+      --font-logo: "Georgia", "Times New Roman", "Noto Serif KR", serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,16 +36,12 @@
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
-    button, input, textarea, select {
-      font: inherit;
-      color: inherit;
-    }
+    button, input, textarea, select { font: inherit; color: inherit; }
     button { cursor: pointer; background: none; border: none; }
     img { display: block; max-width: 100%; }
 
-    /* Scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: #3f3f3f; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #363644; border-radius: 999px; }
     ::-webkit-scrollbar-track { background: transparent; }
 
     /* Header */
@@ -51,16 +49,16 @@
       position: fixed;
       top: 0; left: 0; right: 0;
       height: var(--header-h);
-      background: rgba(15, 15, 15, 0.96);
-      backdrop-filter: blur(8px);
+      background: rgba(11, 11, 13, 0.96);
+      backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 16px;
       z-index: 100;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
     }
-    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
     .icon-btn {
       width: 40px; height: 40px;
       border-radius: 50%;
@@ -68,22 +66,40 @@
       transition: background 0.15s;
     }
     .icon-btn:hover { background: var(--bg-hover); }
-    .logo {
-      display: flex; align-items: center; gap: 8px;
-      font-weight: 700; font-size: 18px; letter-spacing: -0.02em;
+
+    /* jojoa Logo matching uploaded image */
+    .jojoa-logo {
+      display: inline-flex;
+      align-items: baseline;
+      font-family: var(--font-logo);
+      font-size: 27px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      padding: 2px 4px;
     }
-    .logo-badge {
-      background: var(--accent);
-      color: #fff;
-      font-size: 11px;
+    .jojoa-logo .w { color: #f8fafc; font-weight: 700; }
+    .jojoa-logo .p {
+      color: var(--accent);
+      font-style: italic;
+      font-weight: 700;
+      margin: 0 1px;
+    }
+    .jojoa-tag {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      background: rgba(167, 139, 250, 0.12);
       padding: 2px 6px;
-      border-radius: 6px;
-      font-weight: 800;
+      border-radius: 999px;
+      margin-left: 4px;
+      align-self: center;
     }
 
     .header-center {
       display: flex; align-items: center; gap: 8px;
-      flex: 0 1 620px; margin: 0 16px;
+      flex: 0 1 600px; margin: 0 16px;
     }
     .search-box {
       display: flex; flex: 1;
@@ -91,16 +107,12 @@
       border: 1px solid var(--border-subtle);
       border-radius: 999px 0 0 999px;
       overflow: hidden;
-      background: #121212;
+      background: #101014;
     }
-    .search-box:focus-within { border-color: #3ea6ff; }
+    .search-box:focus-within { border-color: var(--accent); }
     .search-box input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      padding: 0 16px;
-      font-size: 15px;
+      flex: 1; background: transparent; border: none; outline: none;
+      padding: 0 16px; font-size: 15px;
     }
     .search-submit {
       width: 64px; height: 40px;
@@ -117,38 +129,32 @@
       display: inline-flex; align-items: center; gap: 6px;
       height: 36px; padding: 0 14px;
       border-radius: 999px;
-      font-size: 14px; font-weight: 500;
+      font-size: 13px; font-weight: 600;
       border: 1px solid var(--border-subtle);
       background: rgba(255,255,255,0.04);
       white-space: nowrap;
     }
     .pill-btn:hover { background: var(--bg-hover); }
     .pill-btn.primary {
-      background: var(--accent); border-color: transparent; color: #fff;
+      background: var(--accent-strong); border-color: transparent; color: #fff;
     }
     .pill-btn.primary:hover { background: var(--accent-hover); }
     .avatar-sm {
-      width: 32px; height: 32px; border-radius: 50%;
-      background: #2b5278; color: #fff;
-      display: grid; place-items: center; font-weight: 700; font-size: 13px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent-strong); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 12px;
       overflow: hidden;
     }
     .avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Layout */
-    .app-shell {
-      display: flex;
-      padding-top: var(--header-h);
-      min-height: 100vh;
-    }
+    /* Shell */
+    .app-shell { display: flex; padding-top: var(--header-h); min-height: 100vh; }
     .sidebar {
-      position: fixed;
-      top: var(--header-h); left: 0; bottom: 0;
+      position: fixed; top: var(--header-h); left: 0; bottom: 0;
       width: var(--sidebar-w);
       background: var(--bg-main);
-      padding: 12px;
-      overflow-y: auto;
-      border-right: 1px solid rgba(255,255,255,0.05);
+      padding: 12px; overflow-y: auto;
+      border-right: 1px solid rgba(255,255,255,0.06);
       transition: width 0.2s, transform 0.2s;
       z-index: 90;
     }
@@ -159,292 +165,203 @@
     .sidebar.mini .nav-item { justify-content: center; padding: 12px 0; }
 
     .nav-item {
-      width: 100%;
-      display: flex; align-items: center; gap: 18px;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 14px;
-      text-align: left;
+      width: 100%; display: flex; align-items: center; gap: 16px;
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      font-size: 14px; text-align: left;
     }
     .nav-item:hover { background: var(--bg-hover); }
-    .nav-item.active { background: var(--bg-surface); font-weight: 600; }
-
-    .sidebar-divider {
-      height: 1px; background: var(--border-subtle);
-      margin: 12px 0;
+    .nav-item.active {
+      background: rgba(167, 139, 250, 0.14);
+      color: #ede9fe;
+      font-weight: 600;
     }
-    .sidebar-section-title {
-      font-size: 13px; color: var(--text-secondary);
-      padding: 4px 12px 8px; font-weight: 600;
-    }
+    .sidebar-divider { height: 1px; background: var(--border-subtle); margin: 12px 0; }
+    .sidebar-section-title { font-size: 12px; color: var(--text-secondary); padding: 4px 12px 8px; font-weight: 600; }
     .sub-item {
-      width: 100%;
-      display: flex; align-items: center; gap: 12px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      text-align: left;
+      width: 100%; display: flex; align-items: center; gap: 12px;
+      padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; text-align: left;
     }
     .sub-item:hover { background: var(--bg-hover); }
     .sub-dot {
       width: 24px; height: 24px; border-radius: 50%;
-      background: #333; display: grid; place-items: center;
-      font-size: 11px; font-weight: 700; flex-shrink: 0;
+      background: #2e2646; color: var(--accent);
+      display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0;
     }
 
     .main {
-      flex: 1;
-      margin-left: var(--sidebar-w);
-      padding: 0 24px 48px;
-      transition: margin-left 0.2s;
-      min-width: 0;
+      flex: 1; margin-left: var(--sidebar-w);
+      padding: 0 24px 48px; transition: margin-left 0.2s; min-width: 0;
     }
     .sidebar.mini ~ .main { margin-left: var(--sidebar-mini-w); }
 
-    /* Category Bar */
     .category-bar {
-      position: sticky;
-      top: var(--header-h);
-      background: rgba(15, 15, 15, 0.95);
-      backdrop-filter: blur(8px);
-      display: flex; gap: 10px;
-      padding: 12px 0;
-      overflow-x: auto;
-      z-index: 80;
+      position: sticky; top: var(--header-h);
+      background: rgba(11, 11, 13, 0.95); backdrop-filter: blur(10px);
+      display: flex; gap: 10px; padding: 12px 0; overflow-x: auto; z-index: 80;
     }
     .chip {
-      padding: 7px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-chip);
-      font-size: 13px; font-weight: 500;
-      white-space: nowrap;
-      transition: background 0.15s, color 0.15s;
+      padding: 7px 14px; border-radius: var(--radius-sm);
+      background: var(--bg-chip); font-size: 13px; font-weight: 500; white-space: nowrap;
     }
-    .chip:hover { background: #383838; }
-    .chip.active {
-      background: var(--bg-chip-active);
-      color: var(--text-chip-active);
-      font-weight: 600;
-    }
+    .chip:hover { background: var(--bg-hover); }
+    .chip.active { background: var(--bg-chip-active); color: var(--text-chip-active); font-weight: 700; }
 
-    /* Video Grid */
     .section-heading {
       display: flex; align-items: center; justify-content: space-between;
-      margin: 16px 0 12px;
-      font-size: 18px; font-weight: 700;
+      margin: 16px 0 12px; font-size: 18px; font-weight: 700;
     }
     .video-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 24px 16px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px 16px;
     }
     .video-card { cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
     .thumb-wrap {
-      position: relative;
-      aspect-ratio: 16 / 9;
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      background: var(--bg-surface);
+      position: relative; aspect-ratio: 16 / 9;
+      border-radius: var(--radius-md); overflow: hidden; background: var(--bg-surface);
     }
-    .thumb-wrap img {
-      width: 100%; height: 100%; object-fit: cover;
-      transition: transform 0.25s ease;
-    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; }
     .video-card:hover .thumb-wrap img { transform: scale(1.03); }
     .duration-badge {
       position: absolute; right: 8px; bottom: 8px;
-      background: rgba(0,0,0,0.85);
-      padding: 2px 6px; border-radius: 4px;
-      font-size: 12px; font-weight: 600;
+      background: rgba(0,0,0,0.85); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 600;
     }
     .video-meta { display: flex; gap: 12px; align-items: flex-start; }
     .channel-avatar {
       width: 36px; height: 36px; border-radius: 50%;
-      background: #2f3b52; display: grid; place-items: center;
-      font-weight: 700; font-size: 13px; flex-shrink: 0;
+      background: #2e2646; color: var(--accent);
+      display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
     }
-    .video-info { min-width: 0; }
     .video-title {
       font-size: 15px; font-weight: 600; line-height: 1.35;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-      overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .video-sub {
-      font-size: 13px; color: var(--text-secondary); margin-top: 4px;
-    }
+    .video-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
 
-    /* Shorts Feed */
-    .shorts-stage {
-      display: flex; flex-direction: column; align-items: center;
-      gap: 24px; padding: 16px 0;
-    }
-    .short-card {
-      display: flex; align-items: flex-end; gap: 14px;
-      width: 100%; max-width: 460px;
-    }
+    /* Shorts */
+    .shorts-stage { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 16px 0; }
+    .short-card { display: flex; align-items: flex-end; gap: 14px; width: 100%; max-width: 460px; }
     .short-frame {
-      position: relative;
-      flex: 1;
-      aspect-ratio: 9 / 16;
-      border-radius: 16px;
-      overflow: hidden;
-      background: #141414;
-      border: 1px solid var(--border-subtle);
+      position: relative; flex: 1; aspect-ratio: 9 / 16;
+      border-radius: 16px; overflow: hidden; background: #141418; border: 1px solid var(--border-subtle);
     }
     .short-frame img { width: 100%; height: 100%; object-fit: cover; }
     .short-overlay {
       position: absolute; inset: 0;
       background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 45%);
-      display: flex; flex-direction: column; justify-content: flex-end;
-      padding: 18px; gap: 8px;
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; gap: 8px;
     }
     .short-actions { display: flex; flex-direction: column; gap: 12px; }
     .short-action-btn {
-      width: 48px; height: 48px; border-radius: 50%;
-      background: var(--bg-surface);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-size: 11px; gap: 2px;
+      width: 48px; height: 48px; border-radius: 50%; background: var(--bg-surface);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px;
     }
-    .short-action-btn.active { background: var(--accent); color: #fff; }
+    .short-action-btn.active { background: var(--accent-strong); color: #fff; }
 
-    /* Channel Page */
+    /* Channel */
     .channel-banner {
-      height: 190px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #1f2937, #4c1d95, #991b1b);
-      background-size: cover;
-      background-position: center;
-      position: relative;
-      overflow: hidden;
-      margin-top: 12px;
-      border: 1px solid var(--border-subtle);
+      height: 190px; border-radius: 16px;
+      background: linear-gradient(135deg, #181822, #3b2667, #1e1b4b);
+      background-size: cover; background-position: center;
+      position: relative; overflow: hidden; margin-top: 12px; border: 1px solid var(--border-subtle);
     }
-    .channel-banner-actions {
-      position: absolute; right: 14px; bottom: 14px;
-      display: flex; gap: 8px;
-    }
+    .channel-banner-actions { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; }
     .channel-header {
-      display: flex; flex-wrap: wrap; align-items: center;
-      justify-content: space-between; gap: 16px;
-      padding: 20px 0;
-      border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px;
     }
     .channel-profile { display: flex; align-items: center; gap: 18px; }
     .channel-avatar-lg {
       width: 78px; height: 78px; border-radius: 50%;
-      background: #2b5278; display: grid; place-items: center;
-      font-size: 28px; font-weight: 800; overflow: hidden;
+      background: #2e2646; color: var(--accent);
+      display: grid; place-items: center; font-size: 28px; font-weight: 800; overflow: hidden;
     }
     .channel-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
 
     .card-panel {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 18px;
-      margin-bottom: 20px;
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px;
     }
     .form-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px; margin-top: 12px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px;
     }
     .field label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
     .field input, .field textarea, .field select {
-      width: 100%;
-      background: #101010;
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 14px;
+      width: 100%; background: #0d0d11; border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 10px 12px; font-size: 14px;
     }
     .field textarea { min-height: 76px; resize: vertical; }
 
-    /* Modal */
+    .badge-2fa {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(167, 139, 250, 0.16); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.4);
+    }
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.75);
-      display: none; align-items: center; justify-content: center;
-      padding: 16px; z-index: 200;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 20px;
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: 16px; padding: 20px;
     }
-    .modal-head {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .player-box {
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border-radius: 12px;
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .player-box { aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
     .player-box video { width: 100%; height: 100%; }
 
-    .provider-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px; margin: 14px 0;
-    }
+    .provider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
     .provider-btn {
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-surface);
-      font-weight: 600;
-      text-align: center;
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border-subtle);
+      background: var(--bg-surface); font-weight: 600; text-align: center;
     }
-    .provider-btn:hover { border-color: #fff; }
+    .provider-btn:hover { border-color: var(--accent); }
+
+    .otp-input {
+      width: 100%; letter-spacing: 0.45em; text-align: center; font-size: 22px; font-weight: 700;
+      background: #0d0d11; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px;
+    }
+    .recovery-box {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: #0d0d11; border: 1px dashed rgba(167, 139, 250, 0.45);
+      font-size: 12px; color: var(--text-secondary);
+    }
 
     .toast {
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
-      background: #f1f1f1; color: #0f0f0f;
-      padding: 10px 18px; border-radius: 999px;
-      font-size: 13px; font-weight: 600;
-      opacity: 0; pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 300;
+      background: #f3f4f6; color: #0b0b0d; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s; z-index: 300;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Mobile Responsive */
-    .mobile-backdrop {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.6); z-index: 85;
-    }
+    .mobile-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 85; }
     @media (max-width: 860px) {
       .sidebar { transform: translateX(-100%); width: var(--sidebar-w); }
-      .sidebar.open { transform: translateX(0); }
-      .sidebar.mini { transform: translateX(-100%); width: var(--sidebar-w); }
-      .sidebar.mini.open { transform: translateX(0); }
+      .sidebar.open, .sidebar.mini.open { transform: translateX(0); width: var(--sidebar-w); }
       .mobile-backdrop.open { display: block; }
       .main, .sidebar.mini ~ .main { margin-left: 0; padding: 0 12px 48px; }
       .header-center { margin: 0 6px; }
       .search-submit { width: 46px; }
+      .jojoa-logo { font-size: 23px; }
       .pill-btn .label-hide-sm { display: none; }
     }
   </style>
 </head>
 <body>
-  <!-- Header -->
   <header class="header">
     <div class="header-left">
       <button class="icon-btn" id="menuToggleBtn" aria-label="메뉴 토글">☰</button>
-      <button class="logo" data-route="home">
-        <span class="logo-badge">PLAY</span>
-        <span>JOJOA Tube</span>
+      <button class="jojoa-logo" data-route="home" aria-label="jojoa 홈">
+        <span class="w">jo</span><span class="p">j</span><span class="w">oa</span>
+        <span class="jojoa-tag">TV</span>
       </button>
     </div>
 
     <form class="header-center" id="searchForm">
       <div class="search-box">
-        <input id="searchInput" type="search" placeholder="동영상, 채널 검색" autocomplete="off" />
+        <input id="searchInput" type="search" placeholder="jojoa에서 동영상, 채널 검색" autocomplete="off" />
       </div>
       <button class="search-submit" type="submit" aria-label="검색">🔍</button>
     </form>
@@ -455,7 +372,6 @@
   <div class="mobile-backdrop" id="mobileBackdrop"></div>
 
   <div class="app-shell">
-    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <button class="nav-item active" data-route="home">🏠 <span class="nav-label">홈</span></button>
       <button class="nav-item" data-route="shorts">⚡ <span class="nav-label">Shorts</span></button>
@@ -466,7 +382,6 @@
       <div id="sidebarSubsList"></div>
     </aside>
 
-    <!-- Main -->
     <main class="main">
       <div class="category-bar" id="categoryBar"></div>
       <div id="viewContainer"></div>
@@ -497,26 +412,45 @@
     </div>
   </div>
 
-  <!-- Auth Modal -->
+  <!-- Auth + 2FA Modal -->
   <div class="modal-backdrop" id="authModal">
-    <div class="modal" style="max-width:460px;">
+    <div class="modal" style="max-width:470px;">
       <div class="modal-head">
-        <h3>로그인 / 회원가입 준비</h3>
+        <h3 id="authModalTitle">jojoa 로그인</h3>
         <button class="icon-btn" id="closeAuthModal">✕</button>
       </div>
-      <p style="font-size:13px; color:var(--text-secondary);">
-        GitHub 정적 호스팅 단계에서는 OAuth 연동 훅만 연결되어 있습니다. 아래 소셜 버튼을 누르면 데모 세션으로 전환됩니다.
-      </p>
-      <div class="provider-grid">
-        <button class="provider-btn" data-provider="Google">Google 로그인</button>
-        <button class="provider-btn" data-provider="Naver">Naver 로그인</button>
-        <button class="provider-btn" data-provider="Kakao">Kakao 로그인</button>
-        <button class="provider-btn" data-provider="Daum">Daum 연동</button>
+
+      <div id="authStep1">
+        <p style="font-size:13px; color:var(--text-secondary);">
+          선택한 인증 구조: <strong>Supabase Auth + 2단계 인증(OTP/TOTP)</strong>. 소셜 버튼을 누르면 2단계 인증 확인 단계로 넘어갑니다.
+        </p>
+        <div class="provider-grid">
+          <button class="provider-btn" data-provider="Google">Google 로그인</button>
+          <button class="provider-btn" data-provider="Naver">Naver 로그인</button>
+          <button class="provider-btn" data-provider="Kakao">Kakao 로그인</button>
+          <button class="provider-btn" data-provider="Daum">Daum 연동</button>
+        </div>
+        <form id="demoLoginForm" class="field" style="display:flex; gap:8px;">
+          <input type="text" id="demoNameInput" placeholder="닉네임 (예: 원우채널)" required />
+          <button class="pill-btn primary" type="submit">다음</button>
+        </form>
       </div>
-      <form id="demoLoginForm" class="field" style="display:flex; gap:8px;">
-        <input type="text" id="demoNameInput" placeholder="닉네임 (예: 원우채널)" required />
-        <button class="pill-btn primary" type="submit">시작</button>
-      </form>
+
+      <div id="authStep2" style="display:none;">
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+          <strong id="pendingAccountLabel"></strong> 계정의 2단계 인증 코드 6자리를 입력하세요. (테스트 코드: <strong>123456</strong>)
+        </p>
+        <form id="otpForm" style="display:flex; flex-direction:column; gap:12px;">
+          <input id="otpInput" class="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="pill-btn" id="backToStep1Btn">이전</button>
+            <button type="submit" class="pill-btn primary">2단계 인증 완료</button>
+          </div>
+        </form>
+        <div class="recovery-box">
+          복구 코드 예시: <code>JJ-8492-1044</code> · <code>JJ-5521-9038</code>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -524,138 +458,68 @@
 
   <script>
     // =========================================================
-    // 1. 초기 샘플 데이터 (추후 API / Supabase / Firebase 교체 가능)
+    // Supabase 연결 준비 (실제 연동 시 값만 입력)
     // =========================================================
-    const CATEGORIES = [
-      "전체", "브이로그", "경제·시사", "기술·개발", "로컬·상권", "취미·공방", "음악", "게임"
-    ];
+    const SUPABASE_CONFIG = {
+      url: "",
+      anonKey: "",
+      mfaRequiredByDefault: true
+    };
+
+    const CATEGORIES = ["전체", "브이로그", "경제·시사", "기술·개발", "로컬·상권", "취미·공방", "음악", "게임"];
 
     const SEED_VIDEOS = [
       {
-        id: "v1",
-        title: "해운대 아침 산책과 좌동 상권 기록 4K",
-        channelId: "c-haeundae",
-        channelName: "해운대로그",
-        category: "브이로그",
-        views: "14.2천회",
-        uploadedAt: "2일 전",
-        duration: "12:48",
-        likes: 620,
+        id: "v1", title: "해운대 아침 산책과 좌동 상권 기록 4K",
+        channelId: "c-haeundae", channelName: "해운대로그", category: "브이로그",
+        views: "14.2천회", uploadedAt: "2일 전", duration: "12:48", likes: 620,
         thumb: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80",
         videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
         desc: "아침 공기 속 해운대 해변과 동네 골목의 변화를 담은 기록 영상입니다."
       },
       {
-        id: "v2",
-        title: "자영업 현금흐름과 세무 리포트 정리 노트",
-        channelId: "c-biznote",
-        channelName: "실전비즈노트",
-        category: "경제·시사",
-        views: "8.9천회",
-        uploadedAt: "5일 전",
-        duration: "18:05",
-        likes: 410,
+        id: "v2", title: "자영업 현금흐름과 세무 리포트 정리 노트",
+        channelId: "c-biznote", channelName: "실전비즈노트", category: "경제·시사",
+        views: "8.9천회", uploadedAt: "5일 전", duration: "18:05", likes: 410,
         thumb: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&q=80",
         videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
         desc: "매출 변동 구간에서 고정비와 환급 일정을 관리하는 기준을 정리했습니다."
       },
       {
-        id: "v3",
-        title: "GitHub Pages로 나만의 동영상 플랫폼 구조 잡기",
-        channelId: "c-devlab",
-        channelName: "정적웹실험실",
-        category: "기술·개발",
-        views: "21.5천회",
-        uploadedAt: "1주 전",
-        duration: "24:11",
-        likes: 980,
+        id: "v3", title: "GitHub Pages로 jojoa 동영상 플랫폼 구조 잡기",
+        channelId: "c-devlab", channelName: "정적웹실험실", category: "기술·개발",
+        views: "21.5천회", uploadedAt: "1주 전", duration: "24:11", likes: 980,
         thumb: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80",
         videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-        desc: "단일 HTML 파일로 UI를 먼저 검증하고 이후 OAuth·스토리지를 분리하는 설계."
+        desc: "단일 HTML 파일로 UI와 2단계 인증 흐름을 먼저 검증하는 설계."
       },
       {
-        id: "v4",
-        title: "자수 도안 좌표 점검과 원단 테스트 작업기",
-        channelId: "c-craft",
-        channelName: "스티치아카이브",
-        category: "취미·공방",
-        views: "5.4천회",
-        uploadedAt: "3일 전",
-        duration: "09:32",
-        likes: 295,
+        id: "v4", title: "자수 도안 좌표 점검과 원단 테스트 작업기",
+        channelId: "c-craft", channelName: "스티치아카이브", category: "취미·공방",
+        views: "5.4천회", uploadedAt: "3일 전", duration: "09:32", likes: 295,
         thumb: "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?w=800&q=80",
         videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4",
         desc: "시작점·종료점 정렬과 테스트 스티치로 불량률을 줄이는 작업 과정."
-      },
-      {
-        id: "v5",
-        title: "상가 임대차·리모델링 체크리스트 핵심 요약",
-        channelId: "c-biznote",
-        channelName: "실전비즈노트",
-        category: "로컬·상권",
-        views: "11.1천회",
-        uploadedAt: "2주 전",
-        duration: "15:20",
-        likes: 530,
-        thumb: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
-        desc: "장기 보유 상가의 공용시설·권리·계약 조건을 점검할 때 보는 항목들."
-      },
-      {
-        id: "v6",
-        title: "심야 코딩용 로파이 & 신스 믹스",
-        channelId: "c-sound",
-        channelName: "나이트웨이브",
-        category: "음악",
-        views: "43.0천회",
-        uploadedAt: "3주 전",
-        duration: "45:00",
-        likes: 2100,
-        thumb: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4",
-        desc: "집중 모드를 위한 잔잔한 연주 트랙 모음."
       }
     ];
 
     const SEED_SHORTS = [
-      {
-        id: "s1",
-        title: "책상 케이블 정리 30초 컷",
-        channelId: "c-devlab",
-        channelName: "정적웹실험실",
-        likes: 1240,
-        thumb: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=600&q=80"
-      },
-      {
-        id: "s2",
-        title: "바다 안개 걷히는 순간",
-        channelId: "c-haeundae",
-        channelName: "해운대로그",
-        likes: 890,
-        thumb: "https://images.unsplash.com/photo-1505142468610-359e7d316be0?w=600&q=80"
-      },
-      {
-        id: "s3",
-        title: "미니멀 작업실 조명 세팅",
-        channelId: "c-craft",
-        channelName: "스티치아카이브",
-        likes: 640,
-        thumb: "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600&q=80"
-      }
+      { id: "s1", title: "책상 케이블 정리 30초 컷", channelId: "c-devlab", channelName: "정적웹실험실", likes: 1240, thumb: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=600&q=80" },
+      { id: "s2", title: "바다 안개 걷히는 순간", channelId: "c-haeundae", channelName: "해운대로그", likes: 890, thumb: "https://images.unsplash.com/photo-1505142468610-359e7d316be0?w=600&q=80" }
     ];
 
-    const STORAGE_KEY = "jojoa_tube_state_v1";
-
+    const STORAGE_KEY = "jojoa_tube_state_v2";
     const DEFAULT_STATE = {
       route: "home",
       category: "전체",
       search: "",
-      user: null, // { name, provider, avatar }
+      user: null,
+      twoFactorEnabled: SUPABASE_CONFIG.mfaRequiredByDefault,
       channel: {
-        name: "내 채널",
-        handle: "@mychannel",
-        bio: "직접 만든 동영상 플랫폼 채널입니다. 배너와 소개를 자유롭게 수정해 보세요.",
-        bannerUrl: "linear-gradient(135deg, #1f2937, #4c1d95, #991b1b)",
+        name: "jojoa 채널",
+        handle: "@jojoa",
+        bio: "jojoa 동영상 플랫폼의 내 채널입니다.",
+        bannerUrl: "linear-gradient(135deg, #181822, #3b2667, #1e1b4b)",
         avatarUrl: ""
       },
       subscriptions: ["c-haeundae"],
@@ -675,35 +539,25 @@
     }
 
     let state = loadState();
+    let pendingUser = null;
     let activeWatchId = null;
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
     }
 
-    function getAllVideos() {
-      return [...state.userVideos, ...SEED_VIDEOS];
-    }
-
+    function getAllVideos() { return [...state.userVideos, ...SEED_VIDEOS]; }
     function getAllChannels() {
       const map = new Map();
-      getAllVideos().forEach(v => {
-        map.set(v.channelId, { id: v.channelId, name: v.channelName });
-      });
+      getAllVideos().forEach(v => map.set(v.channelId, { id: v.channelId, name: v.channelName }));
       return Array.from(map.values());
     }
 
-    // =========================================================
-    // 2. 렌더링
-    // =========================================================
     function renderHeaderAuth() {
       const area = document.getElementById("headerAuthArea");
       if (state.user) {
@@ -725,15 +579,10 @@
           state.route = "channel";
           saveState();
           render();
-          setTimeout(() => document.getElementById("newVideoTitle")?.focus(), 50);
         };
       } else {
-        area.innerHTML = `
-          <button class="pill-btn primary" id="openAuthBtn">로그인</button>
-        `;
-        document.getElementById("openAuthBtn").onclick = () => {
-          document.getElementById("authModal").classList.add("open");
-        };
+        area.innerHTML = `<button class="pill-btn primary" id="openAuthBtn">로그인</button>`;
+        document.getElementById("openAuthBtn").onclick = openAuthModal;
       }
     }
 
@@ -764,7 +613,6 @@
       renderHeaderAuth();
       renderSidebarSubs();
       renderCategories();
-
       document.querySelectorAll(".sidebar .nav-item").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.route === state.route);
       });
@@ -787,22 +635,20 @@
     }
 
     function renderVideoCards(videos) {
-      if (!videos.length) {
-        return `<div class="card-panel" style="text-align:center; color:var(--text-secondary);">조건에 맞는 동영상이 없습니다.</div>`;
-      }
+      if (!videos.length) return `<div class="card-panel" style="text-align:center; color:var(--text-secondary);">조건에 맞는 동영상이 없습니다.</div>`;
       return `
         <div class="video-grid">
           ${videos.map(v => `
-            <article class="video-card" data-video-id="${v.id}">
+            <article class="video-card" data-video-id="\${v.id}">
               <div class="thumb-wrap">
                 <img src="${escapeAttr(v.thumb)}" alt="${escapeAttr(v.title)}" loading="lazy" />
-                <span class="duration-badge">${escapeHtml(v.duration)}</span>
+                <span class="duration-badge">\${escapeHtml(v.duration)}</span>
               </div>
               <div class="video-meta">
-                <div class="channel-avatar">${escapeHtml(v.channelName.slice(0, 1))}</div>
-                <div class="video-info">
-                  <div class="video-title">${escapeHtml(v.title)}</div>
-                  <div class="video-sub">${escapeHtml(v.channelName)} · 조회수 ${escapeHtml(v.views)} · ${escapeHtml(v.uploadedAt)}</div>
+                <div class="channel-avatar">\${escapeHtml(v.channelName.slice(0, 1))}</div>
+                <div style="min-width:0;">
+                  <div class="video-title">\${escapeHtml(v.title)}</div>
+                  <div class="video-sub">\${escapeHtml(v.channelName)} · 조회수 ${escapeHtml(v.views)} ·${escapeHtml(v.uploadedAt)}</div>
                 </div>
               </div>
             </article>
@@ -814,426 +660,4 @@
     function renderHomeView() {
       const q = state.search.trim().toLowerCase();
       const filtered = getAllVideos().filter(v => {
-        const matchCat = state.category === "전체" || v.category === state.category;
-        const matchQ = !q || v.title.toLowerCase().includes(q) || v.channelName.toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-      const heading = q ? `"${state.search}" 검색 결과 (${filtered.length})` : `${state.category} 추천 동영상`;
-      return `
-        <div class="section-heading">
-          <span>${escapeHtml(heading)}</span>
-          ${q ? `<button class="pill-btn" id="clearSearchBtn">검색 초기화</button>` : ""}
-        </div>
-        ${renderVideoCards(filtered)}
-      `;
-    }
-
-    function renderSubscriptionsView() {
-      const channels = getAllChannels();
-      const subVideos = getAllVideos().filter(v => state.subscriptions.includes(v.channelId));
-      return `
-        <div class="section-heading"><span>구독 목록 (${state.subscriptions.length})</span></div>
-        <div class="card-panel" style="display:flex; flex-wrap:wrap; gap:10px;">
-          ${channels.map(ch => {
-            const isSub = state.subscriptions.includes(ch.id);
-            return `
-              <button class="pill-btn ${isSub ? "primary" : ""}" data-toggle-sub="${ch.id}">
-                ${escapeHtml(ch.name)} · ${isSub ? "구독중" : "구독하기"}
-              </button>
-            `;
-          }).join("")}
-        </div>
-        <div class="section-heading"><span>구독 채널 최신 영상</span></div>
-        ${renderVideoCards(subVideos)}
-      `;
-    }
-
-    function renderShortsView() {
-      return `
-        <div class="section-heading"><span>Shorts 피드</span></div>
-        <div class="shorts-stage">
-          ${SEED_SHORTS.map(s => {
-            const liked = state.likedShorts.includes(s.id);
-            const subbed = state.subscriptions.includes(s.channelId);
-            return `
-              <div class="short-card">
-                <div class="short-frame">
-                  <img src="${escapeAttr(s.thumb)}" alt="${escapeAttr(s.title)}" />
-                  <div class="short-overlay">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <strong>@${escapeHtml(s.channelName)}</strong>
-                      <button class="pill-btn ${subbed ? "" : "primary"}" style="height:28px; font-size:12px;" data-short-sub="${s.channelId}">
-                        ${subbed ? "구독중" : "구독"}
-                      </button>
-                    </div>
-                    <div style="font-size:14px;">${escapeHtml(s.title)}</div>
-                  </div>
-                </div>
-                <div class="short-actions">
-                  <button class="short-action-btn ${liked ? "active" : ""}" data-short-like="${s.id}">
-                    <span>♥</span>
-                    <span>${s.likes + (liked ? 1 : 0)}</span>
-                  </button>
-                  <button class="short-action-btn" data-short-share="${s.id}">
-                    <span>↗</span>
-                    <span>공유</span>
-                  </button>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-    }
-
-    function renderChannelView() {
-      const ch = state.channel;
-      const isUrlBanner = ch.bannerUrl.startsWith("http") || ch.bannerUrl.startsWith("data:");
-      const bannerStyle = isUrlBanner ? `background-image:url('${escapeAttr(ch.bannerUrl)}')` : `background:${ch.bannerUrl}`;
-      const myVideos = state.userVideos;
-
-      return `
-        <div class="channel-banner" style="${bannerStyle}">
-          <div class="channel-banner-actions">
-            <label class="pill-btn" style="cursor:pointer;">
-              배너 이미지 업로드
-              <input type="file" id="bannerFileInput" accept="image/*" hidden />
-            </label>
-            <button class="pill-btn" id="resetBannerBtn">기본 배너</button>
-          </div>
-        </div>
-
-        <div class="channel-header">
-          <div class="channel-profile">
-            <div class="channel-avatar-lg">
-              ${ch.avatarUrl ? `<img src="${escapeAttr(ch.avatarUrl)}" alt="프로필" />` : escapeHtml(ch.name.slice(0, 1))}
-            </div>
-            <div>
-              <h2 style="font-size:24px;">${escapeHtml(ch.name)}</h2>
-              <div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(ch.handle)} · 구독자 ${state.subscriptions.length}명 (데모)</div>
-              <p style="font-size:14px; color:var(--text-secondary); margin-top:6px;">${escapeHtml(ch.bio)}</p>
-            </div>
-          </div>
-          <label class="pill-btn" style="cursor:pointer;">
-            프로필 사진 변경
-            <input type="file" id="avatarFileInput" accept="image/*" hidden />
-          </label>
-        </div>
-
-        <div class="card-panel">
-          <h3>채널 정보 관리</h3>
-          <form id="channelForm" class="form-grid">
-            <div class="field">
-              <label>채널명</label>
-              <input type="text" id="chNameInput" value="${escapeAttr(ch.name)}" required />
-            </div>
-            <div class="field">
-              <label>핸들</label>
-              <input type="text" id="chHandleInput" value="${escapeAttr(ch.handle)}" required />
-            </div>
-            <div class="field" style="grid-column:1 / -1;">
-              <label>채널 소개</label>
-              <textarea id="chBioInput">${escapeHtml(ch.bio)}</textarea>
-            </div>
-            <div style="grid-column:1 / -1;">
-              <button class="pill-btn primary" type="submit">채널 정보 저장</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card-panel">
-          <h3>새 동영상 메타데이터 등록 (로컬 테스트용)</h3>
-          <form id="addVideoForm" class="form-grid">
-            <div class="field">
-              <label>제목</label>
-              <input type="text" id="newVideoTitle" placeholder="예: 부산 야경 드라이브" required />
-            </div>
-            <div class="field">
-              <label>카테고리</label>
-              <select id="newVideoCat">
-                ${CATEGORIES.filter(c => c !== "전체").map(c => `<option value="${c}">${c}</option>`).join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label>썸네일 이미지 URL</label>
-              <input type="url" id="newVideoThumb" placeholder="https://..." />
-            </div>
-            <div class="field">
-              <label>MP4 영상 URL (선택)</label>
-              <input type="url" id="newVideoUrl" placeholder="https://.../sample.mp4" />
-            </div>
-            <div style="grid-column:1 / -1;">
-              <button class="pill-btn primary" type="submit">목록에 추가</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="section-heading"><span>내가 등록한 영상 (${myVideos.length})</span></div>
-        ${renderVideoCards(myVideos)}
-      `;
-    }
-
-    // =========================================================
-    // 3. 이벤트 바인딩
-    // =========================================================
-    function bindVideoCardEvents() {
-      document.getElementById("clearSearchBtn")?.addEventListener("click", () => {
-        state.search = "";
-        document.getElementById("searchInput").value = "";
-        saveState();
-        render();
-      });
-
-      document.querySelectorAll(".video-card").forEach(card => {
-        card.onclick = () => openWatchModal(card.dataset.videoId);
-      });
-
-      document.querySelectorAll("[data-toggle-sub]").forEach(btn => {
-        btn.onclick = () => toggleSubscription(btn.dataset.toggleSub);
-      });
-    }
-
-    function bindShortsEvents() {
-      document.querySelectorAll("[data-short-like]").forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.shortLike;
-          toggleArrayItem(state.likedShorts, id);
-          saveState();
-          render();
-        };
-      });
-      document.querySelectorAll("[data-short-sub]").forEach(btn => {
-        btn.onclick = () => toggleSubscription(btn.dataset.shortSub);
-      });
-      document.querySelectorAll("[data-short-share]").forEach(btn => {
-        btn.onclick = () => showToast("Shorts 링크가 복사되었습니다. (데모)");
-      });
-    }
-
-    function bindChannelEvents() {
-      document.getElementById("channelForm")?.addEventListener("submit", e => {
-        e.preventDefault();
-        state.channel.name = document.getElementById("chNameInput").value.trim() || "내 채널";
-        state.channel.handle = document.getElementById("chHandleInput").value.trim() || "@mychannel";
-        state.channel.bio = document.getElementById("chBioInput").value.trim();
-        saveState();
-        render();
-        showToast("채널 정보가 저장되었습니다.");
-      });
-
-      document.getElementById("resetBannerBtn")?.addEventListener("click", () => {
-        state.channel.bannerUrl = DEFAULT_STATE.channel.bannerUrl;
-        saveState();
-        render();
-        showToast("기본 배너로 복원했습니다.");
-      });
-
-      document.getElementById("bannerFileInput")?.addEventListener("change", e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.channel.bannerUrl = reader.result;
-          saveState();
-          render();
-          showToast("채널 배너가 변경되었습니다.");
-        };
-        reader.readAsDataURL(file);
-      });
-
-      document.getElementById("avatarFileInput")?.addEventListener("change", e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.channel.avatarUrl = reader.result;
-          saveState();
-          render();
-          showToast("프로필 이미지가 변경되었습니다.");
-        };
-        reader.readAsDataURL(file);
-      });
-
-      document.getElementById("addVideoForm")?.addEventListener("submit", e => {
-        e.preventDefault();
-        const title = document.getElementById("newVideoTitle").value.trim();
-        const category = document.getElementById("newVideoCat").value;
-        const thumb = document.getElementById("newVideoThumb").value.trim()
-          || "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&q=80";
-        const videoUrl = document.getElementById("newVideoUrl").value.trim()
-          || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
-
-        state.userVideos.unshift({
-          id: "u-" + Date.now(),
-          title,
-          channelId: "c-mine",
-          channelName: state.channel.name,
-          category,
-          views: "0회",
-          uploadedAt: "방금 전",
-          duration: "03:00",
-          likes: 0,
-          thumb,
-          videoUrl,
-          desc: "내 채널에서 추가한 테스트 영상입니다."
-        });
-        saveState();
-        render();
-        showToast("동영상 목록에 추가되었습니다.");
-      });
-    }
-
-    function toggleArrayItem(arr, item) {
-      const idx = arr.indexOf(item);
-      if (idx >= 0) arr.splice(idx, 1);
-      else arr.push(item);
-    }
-
-    function toggleSubscription(channelId) {
-      toggleArrayItem(state.subscriptions, channelId);
-      saveState();
-      render();
-      if (activeWatchId) syncWatchModalButtons();
-      showToast(state.subscriptions.includes(channelId) ? "구독을 추가했습니다." : "구독을 취소했습니다.");
-    }
-
-    function openWatchModal(videoId) {
-      const v = getAllVideos().find(item => item.id === videoId);
-      if (!v) return;
-      activeWatchId = v.id;
-
-      document.getElementById("watchTitle").textContent = v.title;
-      document.getElementById("watchChannel").textContent = v.channelName;
-      document.getElementById("watchMeta").textContent = `조회수 ${v.views} · ${v.uploadedAt} · ${v.category}`;
-      document.getElementById("watchDesc").textContent = v.desc;
-
-      const videoEl = document.getElementById("watchVideo");
-      videoEl.src = v.videoUrl;
-      videoEl.poster = v.thumb;
-
-      syncWatchModalButtons();
-      document.getElementById("watchModal").classList.add("open");
-    }
-
-    function syncWatchModalButtons() {
-      const v = getAllVideos().find(item => item.id === activeWatchId);
-      if (!v) return;
-      const liked = state.likedVideos.includes(v.id);
-      const subbed = state.subscriptions.includes(v.channelId);
-
-      document.getElementById("watchLikeCount").textContent = v.likes + (liked ? 1 : 0);
-      const subBtn = document.getElementById("watchSubBtn");
-      subBtn.textContent = subbed ? "구독중" : "구독";
-      subBtn.classList.toggle("primary", !subbed);
-
-      document.getElementById("watchLikeBtn").onclick = () => {
-        toggleArrayItem(state.likedVideos, v.id);
-        saveState();
-        syncWatchModalButtons();
-      };
-      subBtn.onclick = () => toggleSubscription(v.channelId);
-    }
-
-    // Global UI wiring
-    document.querySelectorAll("[data-route]").forEach(el => {
-      el.addEventListener("click", () => {
-        state.route = el.dataset.route;
-        saveState();
-        render();
-        closeMobileSidebar();
-      });
-    });
-
-    document.getElementById("categoryBar").addEventListener("click", e => {
-      const chip = e.target.closest(".chip");
-      if (!chip) return;
-      state.category = chip.dataset.cat;
-      state.route = "home";
-      saveState();
-      render();
-    });
-
-    document.getElementById("sidebarSubsList").addEventListener("click", e => {
-      const btn = e.target.closest("[data-filter-channel]");
-      if (!btn) return;
-      const ch = getAllChannels().find(c => c.id === btn.dataset.filterChannel);
-      state.search = ch ? ch.name : "";
-      document.getElementById("searchInput").value = state.search;
-      state.route = "home";
-      saveState();
-      render();
-      closeMobileSidebar();
-    });
-
-    document.getElementById("searchForm").addEventListener("submit", e => {
-      e.preventDefault();
-      state.search = document.getElementById("searchInput").value;
-      state.route = "home";
-      saveState();
-      render();
-    });
-
-    const sidebar = document.getElementById("sidebar");
-    const backdrop = document.getElementById("mobileBackdrop");
-    function closeMobileSidebar() {
-      sidebar.classList.remove("open");
-      backdrop.classList.remove("open");
-    }
-    document.getElementById("menuToggleBtn").addEventListener("click", () => {
-      if (window.innerWidth <= 860) {
-        sidebar.classList.toggle("open");
-        backdrop.classList.toggle("open");
-      } else {
-        sidebar.classList.toggle("mini");
-      }
-    });
-    backdrop.addEventListener("click", closeMobileSidebar);
-
-    document.getElementById("closeWatchModal").addEventListener("click", () => {
-      const v = document.getElementById("watchVideo");
-      v.pause();
-      v.src = "";
-      activeWatchId = null;
-      document.getElementById("watchModal").classList.remove("open");
-    });
-
-    document.getElementById("closeAuthModal").addEventListener("click", () => {
-      document.getElementById("authModal").classList.remove("open");
-    });
-
-    document.querySelectorAll(".provider-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const provider = btn.dataset.provider;
-        state.user = { name: `${provider}사용자`, provider };
-        saveState();
-        document.getElementById("authModal").classList.remove("open");
-        render();
-        showToast(`${provider} 데모 로그인 완료 (OAuth 연동 준비됨)`);
-      });
-    });
-
-    document.getElementById("demoLoginForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const name = document.getElementById("demoNameInput").value.trim() || "회원";
-      state.user = { name, provider: "Local" };
-      saveState();
-      document.getElementById("authModal").classList.remove("open");
-      render();
-      showToast(`${name}님으로 시작합니다.`);
-    });
-
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, s => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[s]));
-    }
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/`/g, "&#96;");
-    }
-
-    // Initial render
-    document.getElementById("searchInput").value = state.search;
-    render();
-  </script>
-</body>
-</html>
+        const matchCat = state.category === "전체" || v.category === state
