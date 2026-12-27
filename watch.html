@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>jojoa video</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg:#0a0a0f; --bg2:#111118; --bg3:#16161f;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+    --text:#f0f0f5; --text2:#8888a0; --text3:#55556a;
+    --accent:#7b6ef6; --accent2:#a78bfa; --green:#34d399; --red:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:1rem;padding:0 1.5rem;height:60px;
+    background:rgba(10,10,15,0.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:var(--text);text-decoration:none;letter-spacing:-0.5px;}
+  .logo span{color:var(--accent2);}
+  .logo small{font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text3);margin-left:6px;letter-spacing:0.1em;text-transform:uppercase;}
+  .spacer{flex:1;}
+  .nav-link{font-size:13px;color:var(--text2);text-decoration:none;white-space:nowrap;}
+  .nav-link:hover{color:var(--text);}
+  #userArea{display:flex;align-items:center;gap:8px;}
+  .nav-user{font-size:13px;color:var(--text);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:9px 18px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap;}
+  .btn:hover{background:var(--accent2);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+  .btn.ghost:hover{color:var(--text);border-color:var(--text3);}
+  .btn.sm{padding:7px 14px;font-size:13px;}
+
+  main{max-width:960px;margin:0 auto;padding:1.5rem 1.5rem 5rem;}
+  .state{text-align:center;padding:6rem 1rem;color:var(--text3);font-size:14px;line-height:1.8;}
+  .state .big{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text2);margin-bottom:.6rem;}
+  .state .btn{margin-top:1.4rem;display:inline-block;text-decoration:none;}
+
+  .player{border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--border);}
+  .player video{width:100%;max-height:70vh;display:block;background:#000;}
+  h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:clamp(22px,3.4vw,30px);letter-spacing:-0.5px;margin:1.2rem 0 .4rem;line-height:1.3;word-break:break-word;}
+  .vmeta{font-size:13px;color:var(--text3);}
+  .vmeta b{color:var(--text2);font-weight:500;}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:1.1rem 0;}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:20px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;transition:all .15s;}
+  .pill:hover{color:var(--text);border-color:var(--text3);}
+  .pill.on{color:#fff;background:var(--accent);border-color:var(--accent);}
+  .pill.danger{color:var(--red);border-color:rgba(248,113,113,.4);background:transparent;}
+  .pill.danger:hover{background:rgba(248,113,113,.1);}
+  .desc{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1rem 1.2rem;font-size:14px;color:var(--text2);line-height:1.75;white-space:pre-wrap;word-break:break-word;}
+
+  .comments{margin-top:2.4rem;}
+  .comments h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;margin-bottom:1rem;}
+  .comments h2 span{color:var(--text3);font-family:'DM Sans',sans-serif;font-size:15px;margin-left:4px;}
+  .cform textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:12px 14px;color:var(--text);font:inherit;font-size:14px;outline:none;resize:vertical;min-height:72px;line-height:1.6;}
+  .cform textarea:focus{border-color:var(--accent);}
+  .cform .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
+  .cform .cnt{font-size:12px;color:var(--text3);}
+  .login-box{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px dashed var(--border2);border-radius:12px;padding:14px 16px;font-size:14px;color:var(--text2);}
+  .clist{margin-top:1.4rem;}
+  .c{padding:14px 0;border-bottom:1px solid var(--border);animation:fadeUp .3s both;}
+  .c:last-child{border-bottom:none;}
+  .chead{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3);margin-bottom:4px;}
+  .chead b{color:var(--text);font-weight:500;font-size:13px;}
+  .chead .own{color:var(--accent2);font-size:11px;border:1px solid rgba(167,139,250,.4);border-radius:10px;padding:0 6px;}
+  .cdel{margin-left:auto;background:none;border:none;color:var(--text3);font:inherit;font-size:12px;cursor:pointer;}
+  .cdel:hover{color:var(--red);}
+  .cbody{font-size:14px;color:var(--text2);line-height:1.7;white-space:pre-wrap;word-break:break-word;}
+
+  .msg{font-size:12px;color:var(--red);margin-top:.8rem;min-height:1em;line-height:1.6;}
+  .msg.ok{color:var(--green);}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#22222e;border:1px solid var(--border2);color:var(--text);padding:10px 18px;border-radius:22px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:300;max-width:90vw;text-align:center;}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1rem;}
+  .overlay.on{display:flex;}
+  .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:18px;width:100%;max-width:520px;padding:1.8rem;max-height:92vh;overflow-y:auto;}
+  .modal h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px;margin-bottom:1.2rem;}
+  label{display:block;font-size:12px;color:var(--text2);margin:1rem 0 .4rem;}
+  .modal input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;color:var(--text);font:inherit;font-size:14px;outline:none;}
+  .modal input:focus{border-color:var(--accent);}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;}
+  .tabs{display:flex;gap:4px;margin-bottom:1.2rem;background:var(--bg3);border-radius:12px;padding:4px;}
+  .tab{flex:1;text-align:center;padding:9px;border-radius:9px;font-size:14px;color:var(--text2);cursor:pointer;}
+  .tab.on{background:var(--accent);color:#fff;font-weight:500;}
+  .note{font-size:13px;color:var(--accent2);background:rgba(123,110,246,.1);border-radius:10px;padding:10px 14px;margin-bottom:1rem;line-height:1.6;}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  @media(max-width:640px){
+    nav{gap:.6rem;padding:0 1rem;}
+    .logo small,.nav-user,.nav-link.hide-m{display:none;}
+    main{padding:1rem 1rem 4rem;}
+    .player{border-radius:12px;}
+    .login-box{flex-direction:column;align-items:stretch;text-align:center;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="video.html">jo<span>jo</span>a<small>video</small></a>
+  <span class="spacer"></span>
+  <a class="nav-link" href="video.html">← 전체 영상</a>
+  <a class="nav-link hide-m" href="index.html">웹 검색</a>
+  <span id="userArea"></span>
+</nav>
+
+<main id="main"><div class="state">불러오는 중...</div></main>
+<div id="toast"></div>
+
+<!-- auth modal -->
+<div id="authOverlay" class="overlay" onclick="if(event.target===this)closeAuth()">
+  <div class="modal">
+    <h2>jojoa 계정</h2>
+    <div id="authNote" class="note" style="display:none"></div>
+    <div class="tabs">
+      <div id="tabLogin" class="tab on" onclick="setAuthMode('login')">로그인</div>
+      <div id="tabSignup" class="tab" onclick="setAuthMode('signup')">회원가입</div>
+    </div>
+    <form id="authForm" onsubmit="event.preventDefault();submitAuth();">
+      <div id="nickWrap" style="display:none">
+        <label>닉네임 (영상과 댓글에 표시돼요)</label>
+        <input id="aNick" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="2~20자"/>
+      </div>
+      <label>이메일</label>
+      <input id="aEmail" name="email" type="email" autocomplete="username" placeholder="example@email.com"/>
+      <label>비밀번호</label>
+      <input id="aPw" name="password" type="password" autocomplete="current-password" placeholder="6자 이상"/>
+      <div id="authMsg" class="msg"></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" onclick="closeAuth()">취소</button>
+        <button id="authBtn" type="submit" class="btn">로그인</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ---------- Supabase ---------- */
+const SB_URL = 'https://xwqocchruvgeltcjxrbw.supabase.co';
+const SB_KEY = 'sb_publishable_4enpw36x57BlF7WK7J-gBA_rhwb-nT-';
+const BUCKET = 'videos';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const pub = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+
+let user = null;
+let video = null;
+let liked = false;
+let likeBusy = false;
+let comments = [];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(t) {
+  const d = (Date.now() - new Date(t).getTime()) / 1000;
+  if (d < 60) return '방금 전';
+  if (d < 3600) return Math.floor(d / 60) + '분 전';
+  if (d < 86400) return Math.floor(d / 3600) + '시간 전';
+  if (d < 86400 * 30) return Math.floor(d / 86400) + '일 전';
+  return new Date(t).toLocaleDateString('ko-KR');
+}
+function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.round(b / 1024) + 'KB'; }
+let toastTimer;
+function toast(m) {
+  const t = $('toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600);
+}
+function isMissingTable(e) { return e && /could not find|does not exist|schema cache|PGRST20/i.test((e.message || '') + (e.code || '')); }
+function isOwner() { return !!(user && video && video.user_id === user.id); }
+
+/* ---------- 영상 불러오기 ---------- */
+async function loadVideo() {
+  const id = Number(new URLSearchParams(location.search).get('id'));
+  if (!Number.isInteger(id) || id <= 0) return showState('영상을 찾을 수 없어요', '주소가 올바르지 않아요.');
+  const { data, error } = await sb.from('videos').select('*').eq('id', id).maybeSingle();
+  if (error) return showState('영상을 불러오지 못했어요', error.message || '');
+  if (!data) return showState('영상을 찾을 수 없어요', '삭제됐거나 없는 영상이에요.');
+  video = data;
+  document.title = video.title + ' - jojoa video';
+
+  // 새로고침할 때마다 조회수가 오르지 않게, 한 브라우저에서 한 번만 센다
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('viewed_' + id); } catch (e) {}
+  if (!seen) {
+    video.views = (video.views || 0) + 1;
+    sb.rpc('increment_views', { video_id: id }).then(() => {}, () => {});
+    try { sessionStorage.setItem('viewed_' + id, '1'); } catch (e) {}
+  }
+  renderVideo();
+  loadMyLike();
+  loadComments();
+}
+
+function showState(big, small) {
+  $('main').innerHTML = '<div class="state"><div class="big">' + esc(big) + '</div><div>' + esc(small) + '</div>' +
+    '<a class="btn" href="video.html">전체 영상 보기</a></div>';
+}
+
+function renderVideo() {
+  const v = video;
+  $('main').innerHTML = `
+    <div class="player"><video id="vid" controls playsinline preload="metadata"
+      ${v.thumb_path ? 'poster="' + esc(pub(v.thumb_path)) + '"' : ''} src="${esc(pub(v.video_path))}"></video></div>
+    <h1>${esc(v.title)}</h1>
+    <div class="vmeta"><b>${esc(v.uploader_name || '익명')}</b> · 조회수 ${v.views || 0}회 · ${ago(v.created_at)}${v.size ? ' · ' + fmtSize(v.size) : ''}</div>
+    <div class="bar">
+      <button id="likeBtn" class="pill" onclick="toggleLike()"></button>
+      <button class="pill" onclick="share()">🔗 공유</button>
+      <button id="delBtn" class="pill danger" style="display:none" onclick="deleteVideo()">삭제</button>
+    </div>
+    <div id="vErr" class="msg" style="margin:-.4rem 0 .8rem;"></div>
+    ${v.description ? '<div class="desc">' + esc(v.description) + '</div>' : ''}
+    <section class="comments">
+      <h2>댓글<span id="cCount"></span></h2>
+      <div id="cForm" class="cform"></div>
+      <div id="cList" class="clist"></div>
+    </section>`;
+  $('vid').onerror = () => {
+    $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
+  };
+  renderLike(); renderOwnerButtons(); renderCForm();
+}
+
+function renderOwnerButtons() {
+  const b = $('delBtn'); if (b) b.style.display = isOwner() ? '' : 'none';
+}
+
+/* ---------- 좋아요 ---------- */
+async function loadMyLike() {
+  liked = false;
+  if (user && video) {
+    const { data, error } = await sb.from('video_likes').select('video_id').eq('video_id', video.id).maybeSingle();
+    if (!error && data) liked = true;
+  }
+  renderLike();
+}
+function renderLike() {
+  const b = $('likeBtn'); if (!b || !video) return;
+  b.classList.toggle('on', liked);
+  b.textContent = (liked ? '♥ ' : '♡ ') + '좋아요 ' + (video.likes || 0);
+}
+async function toggleLike() {
+  if (!user) { openAuth('login', '좋아요를 누르려면 로그인이 필요해요.'); return; }
+  if (likeBusy) return;
+  likeBusy = true;
+  const was = liked;
+  const bump = d => { video.likes = Math.max(0, (video.likes || 0) + d); };
+  liked = !was; bump(liked ? 1 : -1); renderLike();
+  try {
+    if (liked) {
+      const { error } = await sb.from('video_likes').insert({ video_id: video.id });
+      if (error && error.code !== '23505') throw error;
+    } else {
+      const { error } = await sb.from('video_likes').delete().eq('video_id', video.id);
+      if (error) throw error;
+    }
+  } catch (e) {
+    liked = was; bump(was ? 1 : -1); renderLike();
+    toast(isMissingTable(e) ? '좋아요 설정(SQL)이 아직 적용되지 않았어요.' : '처리하지 못했어요. 잠시 뒤 다시 시도해주세요.');
+  }
+  likeBusy = false;
+}
+
+/* ---------- 공유 ---------- */
+async function share() {
+  const url = location.origin + location.pathname + '?id=' + video.id;
+  try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); }
+  catch (e) { prompt('아래 주소를 복사하세요', url); }
+}
+
+/* ---------- 영상 삭제 (올린 사람만) ---------- */
+async function deleteVideo() {
+  if (!isOwner()) return;
+  if (!confirm('이 영상을 삭제할까요? 댓글과 좋아요도 함께 사라지고 되돌릴 수 없어요.')) return;
+  const btn = $('delBtn'); btn.disabled = true;
+  try {
+    const { data, error } = await sb.from('videos').delete().eq('id', video.id).select();
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('삭제 권한이 없어요.');
+    const paths = [video.video_path]; if (video.thumb_path) paths.push(video.thumb_path);
+    await sb.storage.from(BUCKET).remove(paths);
+    location.href = 'video.html';
+  } catch (e) {
+    btn.disabled = false;
+    $('vErr').textContent = '삭제하지 못했어요. ' + (e.message || '');
+  }
+}
+
+/* ---------- 댓글 ---------- */
+async function loadComments() {
+  const { data, error } = await sb.from('comments').select('*').eq('video_id', video.id)
+    .order('created_at', { ascending: false }).limit(200);
+  if (error) {
+    comments = [];
+    $('cCount').textContent = '';
+    $('cList').innerHTML = '<div class="state" style="padding:2rem 0">' + (isMissingTable(error)
+      ? '댓글 기능이 아직 준비되지 않았어요. (Supabase 설정 SQL이 필요해요)' : '댓글을 불러오지 못했어요.') + '</div>';
+    return;
+  }
+  comments = data || [];
+  renderComments();
+}
+function renderComments() {
+  $('cCount').textContent = comments.length ? comments.length : '';
+  if (!comments.length) { $('cList').innerHTML = '<div class="state" style="padding:2rem 0">첫 댓글을 남겨보세요</div>'; return; }
+  $('cList').innerHTML = comments.map(c => {
+    const mine = user && c.user_id === user.id;
+    const canDel = mine || isOwner();
+    const byUploader = video.user_id && c.user_id === video.user_id;
+    return `<div class="c"><div class="chead"><b>${esc(c.author_name || '익명')}</b>${byUploader ? '<span class="own">올린 사람</span>' : ''}<span>${ago(c.created_at)}</span>
+      ${canDel ? '<button class="cdel" onclick="deleteComment(' + Number(c.id) + ')">삭제</button>' : ''}</div>
+      <div class="cbody">${esc(c.body)}</div></div>`;
+  }).join('');
+}
+function renderCForm() {
+  const f = $('cForm'); if (!f) return;
+  if (user) {
+    const keep = $('cBody') ? $('cBody').value : '';
+    f.innerHTML = '<textarea id="cBody" maxlength="1000" placeholder="댓글을 입력하세요"></textarea>' +
+      '<div class="row"><span class="cnt" id="cCnt">0 / 1000</span><button id="cBtn" class="btn sm" onclick="postComment()">댓글 달기</button></div>' +
+      '<div id="cMsg" class="msg"></div>';
+    const ta = $('cBody'); ta.value = keep;
+    const upd = () => { $('cCnt').textContent = ta.value.length + ' / 1000'; };
+    ta.addEventListener('input', upd); upd();
+  } else {
+    f.innerHTML = '<div class="login-box"><span>로그인하고 댓글을 남겨보세요</span><button class="btn sm" onclick="openAuth(\'login\', \'댓글을 쓰려면 로그인이 필요해요.\')">로그인</button></div>';
+  }
+}
+async function postComment() {
+  const ta = $('cBody'), msg = $('cMsg'), btn = $('cBtn');
+  const body = ta.value.trim();
+  msg.textContent = '';
+  if (!body) { msg.textContent = '댓글 내용을 입력해주세요.'; return; }
+  btn.disabled = true;
+  try {
+    const { error } = await sb.from('comments').insert({ video_id: video.id, body });
+    if (error) throw error;
+    ta.value = ''; $('cCnt').textContent = '0 / 1000';
+    await loadComments();
+  } catch (e) {
+    msg.textContent = isMissingTable(e) ? '댓글 설정(SQL)이 아직 적용되지 않았어요.'
+      : /row-level security/i.test(e.message || '') ? '권한이 없어요. 다시 로그인해주세요.' : '댓글을 달지 못했어요. ' + (e.message || '');
+  }
+  btn.disabled = false;
+}
+async function deleteComment(id) {
+  if (!confirm('이 댓글을 삭제할까요?')) return;
+  const { data, error } = await sb.from('comments').delete().eq('id', id).select();
+  if (error || !data || data.length === 0) { toast('삭제하지 못했어요.'); return; }
+  await loadComments();
+}
+
+/* ---------- 로그인 ---------- */
+let authMode = 'login';
+function displayName(u) { return (u.user_metadata && u.user_metadata.name) || (u.email ? u.email.split('@')[0] : '회원'); }
+function renderUser() {
+  const box = $('userArea');
+  box.innerHTML = user
+    ? '<span class="nav-user">' + esc(displayName(user)) + '</span><button class="btn ghost sm" onclick="logout()">로그아웃</button>'
+    : '<button class="btn ghost sm" onclick="openAuth(\'login\')">로그인</button>';
+}
+function setAuthMode(m) {
+  authMode = m;
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabSignup').classList.toggle('on', m === 'signup');
+  $('nickWrap').style.display = m === 'signup' ? 'block' : 'none';
+  $('authBtn').textContent = m === 'signup' ? '가입하기' : '로그인';
+  $('aPw').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  const msg = $('authMsg'); msg.textContent = ''; msg.className = 'msg';
+}
+function openAuth(mode, note) {
+  setAuthMode(mode || 'login');
+  const n = $('authNote'); n.style.display = note ? 'block' : 'none'; n.textContent = note || '';
+  $('authOverlay').classList.add('on');
+}
+function closeAuth() { $('authOverlay').classList.remove('on'); }
+function friendlyAuthError(e) {
+  const m = (e && e.message) ? e.message : String(e);
+  if (/Invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 맞지 않아요.';
+  if (/already registered|already been registered/i.test(m)) return '이미 가입된 이메일이에요. 로그인해주세요.';
+  if (/at least 6|weak/i.test(m)) return '비밀번호는 6자 이상으로 입력해주세요.';
+  if (/not confirmed/i.test(m)) return '이메일 인증이 아직 안 됐어요. 받은 메일의 링크를 눌러주세요.';
+  if (/rate limit|too many/i.test(m)) return '요청이 너무 많아요. 잠시 뒤에 다시 시도해주세요.';
+  if (/valid email|invalid.*email/i.test(m)) return '이메일 형식이 올바르지 않아요.';
+  return m;
+}
+async function submitAuth() {
+  const msg = $('authMsg');
+  const email = $('aEmail').value.trim(), pw = $('aPw').value, nick = $('aNick').value.trim();
+  msg.className = 'msg'; msg.textContent = '';
+  if (!email || !pw) { msg.textContent = '이메일과 비밀번호를 입력해주세요.'; return; }
+  if (authMode === 'signup' && (nick.length < 2 || nick.length > 20)) { msg.textContent = '닉네임은 2~20자로 입력해주세요.'; return; }
+  const btn = $('authBtn'); btn.disabled = true;
+  try {
+    if (authMode === 'login') {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+      closeAuth();
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name: nick } } });
+      if (error) throw error;
+      if (data.session) closeAuth();
+      else { msg.className = 'msg ok'; msg.textContent = '가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해주세요.'; }
+    }
+  } catch (e) { msg.textContent = friendlyAuthError(e); }
+  btn.disabled = false;
+}
+async function logout() { await sb.auth.signOut(); }
+
+sb.auth.onAuthStateChange((_evt, session) => {
+  const prev = user ? user.id : null;
+  user = session ? session.user : null;
+  const now = user ? user.id : null;
+  renderUser();
+  if (prev === now) return;
+  // 로그인/로그아웃이 바뀌면 화면의 버튼들을 다시 맞춘다 (콜백 안에서 바로 통신하지 않는다)
+  setTimeout(() => {
+    if (!video) return;
+    renderOwnerButtons(); renderCForm(); renderComments(); loadMyLike();
+  }, 0);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
+
+(async function init() {
+  const { data } = await sb.auth.getSession();
+  user = data.session ? data.session.user : null;
+  renderUser();
+  await loadVideo();
+})();
+</script>
+</body>
+</html>

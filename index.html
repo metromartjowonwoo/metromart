@@ -1,614 +1,1656 @@
 <!DOCTYPE html>
-<html lang="ko" class="dark">
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>jojoa — 동영상 플랫폼</title>
-  <style>
-    :root {
-      --bg-main: #0b0b0d;
-      --bg-elevated: #141418;
-      --bg-surface: #1d1d24;
-      --bg-hover: #262630;
-      --bg-chip: #22222b;
-      --bg-chip-active: #f3f4f6;
-      --text-primary: #f3f4f6;
-      --text-secondary: #a1a1aa;
-      --text-chip-active: #0b0b0d;
-      --border-subtle: rgba(255, 255, 255, 0.12);
-      --accent: #a78bfa;
-      --accent-strong: #8b5cf6;
-      --accent-hover: #7c3aed;
-      --header-h: 58px;
-      --sidebar-w: 240px;
-      --sidebar-mini-w: 72px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
-      --font-sans: "Pretendard", "Noto Sans KR", "Roboto", system-ui, -apple-system, sans-serif;
-      --font-logo: "Georgia", "Times New Roman", "Noto Serif KR", serif;
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>jojoa</title>
+<link rel="icon" href="data:,"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #16161f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0f0f5;
+    --text2: #8888a0;
+    --text3: #55556a;
+    --accent: #7b6ef6;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.18;
+  }
+  .orb1 { width: 600px; height: 600px; background: var(--accent); top: -200px; left: -100px; }
+  .orb2 { width: 400px; height: 400px; background: var(--accent3); bottom: -100px; right: -80px; }
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2.5rem;
+    height: 58px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.75);
+    backdrop-filter: blur(14px);
+  }
+  .nav-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent2); }
+  .nav-links { display: flex; gap: 2rem; align-items: center; }
+  .nav-links a {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text2);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .auth-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .auth-btn:hover { background: var(--accent2); }
+  #home {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 1.5rem 3rem;
+  }
+  .hero-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(52px, 12vw, 108px);
+    letter-spacing: -2px;
+    line-height: 0.95;
+    margin-bottom: 1.2rem;
+  }
+  .hero-title em { color: var(--accent2); font-style: italic; }
+  .hero-sub {
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--text2);
+    text-align: center;
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .search-wrap {
+    width: 100%;
+    max-width: 760px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(22,22,31,0.9);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    padding: 0.9rem 1rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+  .search-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--text3);
+    flex-shrink: 0;
+  }
+  .search-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 16px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .search-box input::placeholder { color: var(--text3); }
+  .search-box button {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .search-box button:hover { background: var(--accent2); }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+    justify-content: center;
+  }
+  .chip {
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    color: var(--text2);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .chip:hover {
+    border-color: var(--accent2);
+    color: var(--text);
+  }
+  .shortcuts {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    max-width: 860px;
+  }
+  .shortcut-item {
+    text-decoration: none;
+    color: var(--text2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .shortcut-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    transition: transform 0.2s;
+  }
+  .shortcut-item:hover .shortcut-icon { transform: translateY(-2px); }
+  .shortcut-label { font-size: 12px; }
+  .manage-shortcut-btn {
+    background: transparent;
+    border: 1px dashed var(--border2);
+    color: var(--text2);
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .section-divider {
+    position: relative;
+    z-index: 1;
+    height: 1px;
+    background: var(--border);
+    margin: 0 2.5rem;
+  }
+  #results-section {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2rem 2rem 4rem;
+    display: none;
+  }
+  .results-meta {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-meta b { color: var(--text2); font-weight: 500; }
+  .rcard {
+    padding: 1.2rem 0;
+    border-bottom: 1px solid var(--border);
+    animation: fadeUp 0.4s both;
+  }
+  .rcard:last-child { border-bottom: none; }
+  .rurl {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--accent3);
+    margin-bottom: 4px;
+    opacity: 0.8;
+  }
+  .fav {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .rtitle {
+    display: block;
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text);
+    text-decoration: none;
+    margin-bottom: 5px;
+    line-height: 1.3;
+    transition: color 0.15s;
+  }
+  .rtitle:hover { color: var(--accent2); }
+  .rdesc {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  #msg {
+    text-align: center;
+    padding: 3rem 0;
+    font-size: 14px;
+    color: var(--text3);
+    display: none;
+  }
+  #features {
+    position: relative;
+    z-index: 1;
+    padding: 4rem 1.5rem 5rem;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 5vw, 52px);
+    letter-spacing: -1px;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .section-sub {
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--text2);
+    max-width: 560px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.7;
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .feature-card {
+    background: var(--bg2);
+    padding: 1.6rem 1.4rem;
+    text-align: left;
+    transition: background 0.2s;
+  }
+  .feature-card:hover { background: var(--bg3); }
+  .feature-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.2rem;
+    font-size: 16px;
+  }
+  .feature-card h3 {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+  .feature-card p {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 2rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  footer .fl {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--text2);
+  }
+  footer .fl span { color: var(--accent2); }
+  footer p {
+    font-size: 12px;
+    color: var(--text3);
+  }
+  .shortcut-modal,
+  .auth-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    padding: 1rem;
+  }
+  .shortcut-content,
+  .auth-content {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 720px;
+    padding: 2rem;
+    position: relative;
+    max-height: 90vh;
+    overflow: auto;
+  }
+  .auth-content { max-width: 420px; }
+  .modal-close,
+  .auth-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 24px;
+    cursor: pointer;
+  }
+  .auth-header { text-align: center; margin-bottom: 2rem; }
+  .auth-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+  .auth-subtitle { font-size: 13px; color: var(--text3); }
+  .auth-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    background: var(--bg3);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .auth-tab {
+    flex: 1;
+    padding: 10px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .auth-tab.active {
+    background: var(--accent);
+    color: white;
+  }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .auth-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .auth-submit,
+  .save-shortcut-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .auth-divider {
+    text-align: center;
+    color: var(--text3);
+    font-size: 12px;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+  .auth-divider::before,
+  .auth-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40%;
+    height: 1px;
+    background: var(--border);
+  }
+  .auth-divider::before { left: 0; }
+  .auth-divider::after { right: 0; }
+  .google-btn {
+    width: 100%;
+    background: white;
+    color: #333;
+    border: 1px solid #ddd;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .shortcut-form {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .shortcut-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .selector-row,
+  .color-row,
+  .suggested-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .icon-option,
+  .color-option,
+  .suggested-item {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    border-radius: 10px;
+    transition: all 0.2s;
+  }
+  .icon-option {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .color-option {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+  }
+  .icon-option.selected,
+  .color-option.selected {
+    outline: 2px solid var(--accent2);
+    border-color: var(--accent2);
+  }
+  .suggested-item {
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .shortcut-item-edit {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 0.5rem;
+  }
+  .edit-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .edit-info { flex: 1; }
+  .edit-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .edit-url { font-size: 11px; color: var(--text3); }
+  .edit-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text3);
+    cursor: pointer;
+  }
+  .icon-btn.delete:hover { color: var(--red); border-color: var(--red); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.2s infinite;
+  }
+  @keyframes dots {
+    0% { content: '.'; }
+    33% { content: '..'; }
+    66% { content: '...'; }
+  }
+  .video-banner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: 560px;
+    margin: 2rem auto 0;
+    padding: 1rem 1.2rem;
+    border-radius: 18px;
+    text-decoration: none;
+    color: var(--text);
+    background: linear-gradient(135deg, rgba(123,110,246,0.22), rgba(52,211,153,0.12));
+    border: 1px solid rgba(167,139,250,0.45);
+    box-shadow: 0 0 36px rgba(123,110,246,0.22);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  }
+  .video-banner:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent2);
+    box-shadow: 0 8px 44px rgba(123,110,246,0.4);
+  }
+  .vb-play {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; padding-left: 3px;
+    flex-shrink: 0;
+  }
+  .vb-text { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+  .vb-text b { font-family: 'DM Serif Display', serif; font-size: 19px; font-weight: 400; }
+  .vb-text small { font-size: 12px; color: var(--text2); }
+  .vb-go { font-size: 13px; font-weight: 500; color: var(--accent2); white-space: nowrap; }
+  .latest { width: 100%; max-width: 860px; margin: 1.8rem auto 0; }
+  .latest-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.8rem;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .latest-head a { color: var(--accent2); text-decoration: none; font-size: 12px; }
+  .latest-head a:hover { text-decoration: underline; }
+  .latest-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+  .lv { display: block; text-decoration: none; color: var(--text); min-width: 0; }
+  .lv-thumb {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #1c1b3a, #0f2a24);
+    border: 1px solid var(--border);
+  }
+  .lv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; }
+  .lv:hover .lv-thumb img { transform: scale(1.05); }
+  .lv-dur {
+    position: absolute; right: 6px; bottom: 6px;
+    background: rgba(0,0,0,0.75);
+    padding: 1px 6px; border-radius: 5px;
+    font-size: 10px; font-weight: 500;
+  }
+  .lv b {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px; font-weight: 500;
+    margin-top: 0.5rem; line-height: 1.35;
+  }
+  .lv small { display: block; font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .nav-links a.nav-video {
+    color: #fff;
+    background: var(--accent);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .nav-links a.nav-video:hover { background: var(--accent2); color: #fff; }
+  @media (max-width: 860px) {
+    .nav-links { gap: 0.9rem; }
+    .feature-card { padding: 1.3rem 1.1rem; }
+    .feature-card p { font-size: 12px; }
+    nav { padding: 0 1rem; }
+    .nav-links a:nth-child(-n+2) { display: none; }
+    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+  }
+  @media (max-width: 600px) {
+    .vb-go { display: none; }
+    .video-banner { padding: 0.9rem 1rem; }
+    .latest-row {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 46%;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      padding-bottom: 0.4rem;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      background: var(--bg-main);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      line-height: 1.45;
-      -webkit-font-smoothing: antialiased;
-    }
-    button, input, textarea, select { font: inherit; color: inherit; }
-    button { cursor: pointer; background: none; border: none; }
-    img { display: block; max-width: 100%; }
-
-    .header {
-      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
-      background: rgba(11, 11, 13, 0.96); backdrop-filter: blur(10px);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.07);
-    }
-    .header-left { display: flex; align-items: center; gap: 10px; }
-    .icon-btn {
-      width: 40px; height: 40px; border-radius: 50%;
-      display: grid; place-items: center; transition: background 0.15s;
-    }
-    .icon-btn:hover { background: var(--bg-hover); }
-
-    .jojoa-logo {
-      display: inline-flex; align-items: baseline;
-      font-family: var(--font-logo); font-size: 27px; line-height: 1;
-      letter-spacing: -0.04em; padding: 2px 4px;
-    }
-    .jojoa-logo .w { color: #f8fafc; font-weight: 700; }
-    .jojoa-logo .p { color: var(--accent); font-style: italic; font-weight: 700; margin: 0 1px; }
-    .jojoa-tag {
-      font-family: var(--font-sans); font-size: 10px; font-weight: 700;
-      color: var(--accent); border: 1px solid rgba(167, 139, 250, 0.45);
-      background: rgba(167, 139, 250, 0.12); padding: 2px 6px; border-radius: 999px;
-      margin-left: 4px; align-self: center;
-    }
-
-    .header-center { display: flex; align-items: center; gap: 8px; flex: 0 1 600px; margin: 0 16px; }
-    .search-box {
-      display: flex; flex: 1; height: 40px; border: 1px solid var(--border-subtle);
-      border-radius: 999px 0 0 999px; overflow: hidden; background: #101014;
-    }
-    .search-box:focus-within { border-color: var(--accent); }
-    .search-box input { flex: 1; background: transparent; border: none; outline: none; padding: 0 16px; font-size: 15px; }
-    .search-submit {
-      width: 64px; height: 40px; background: var(--bg-surface);
-      border: 1px solid var(--border-subtle); border-left: none;
-      border-radius: 0 999px 999px 0; display: grid; place-items: center;
-    }
-    .search-submit:hover { background: var(--bg-hover); }
-
-    .header-right { display: flex; align-items: center; gap: 8px; }
-    .pill-btn {
-      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
-      border-radius: 999px; font-size: 13px; font-weight: 600;
-      border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); white-space: nowrap;
-    }
-    .pill-btn:hover { background: var(--bg-hover); }
-    .pill-btn.primary { background: var(--accent-strong); border-color: transparent; color: #fff; }
-    .pill-btn.primary:hover { background: var(--accent-hover); }
-    .avatar-sm {
-      width: 28px; height: 28px; border-radius: 50%; background: var(--accent-strong);
-      color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; overflow: hidden;
-    }
-
-    .app-shell { display: flex; padding-top: var(--header-h); min-height: 100vh; }
-    .sidebar {
-      position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w);
-      background: var(--bg-main); padding: 12px; overflow-y: auto;
-      border-right: 1px solid rgba(255,255,255,0.06); transition: width 0.2s, transform 0.2s; z-index: 90;
-    }
-    .sidebar.mini { width: var(--sidebar-mini-w); padding: 12px 6px; }
-    .sidebar.mini .nav-label, .sidebar.mini .sidebar-section-title, .sidebar.mini .sub-name { display: none; }
-    .sidebar.mini .nav-item { justify-content: center; padding: 12px 0; }
-    .nav-item {
-      width: 100%; display: flex; align-items: center; gap: 16px;
-      padding: 10px 12px; border-radius: var(--radius-sm); font-size: 14px; text-align: left;
-    }
-    .nav-item:hover { background: var(--bg-hover); }
-    .nav-item.active { background: rgba(167, 139, 250, 0.14); color: #ede9fe; font-weight: 600; }
-    .sidebar-divider { height: 1px; background: var(--border-subtle); margin: 12px 0; }
-    .sidebar-section-title { font-size: 12px; color: var(--text-secondary); padding: 4px 12px 8px; font-weight: 600; }
-    .sub-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px; text-align: left; }
-    .sub-item:hover { background: var(--bg-hover); }
-    .sub-dot { width: 24px; height: 24px; border-radius: 50%; background: #2e2646; color: var(--accent); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-
-    .main { flex: 1; margin-left: var(--sidebar-w); padding: 0 24px 48px; transition: margin-left 0.2s; min-width: 0; }
-    .sidebar.mini ~ .main { margin-left: var(--sidebar-mini-w); }
-
-    .category-bar {
-      position: sticky; top: var(--header-h); background: rgba(11, 11, 13, 0.95);
-      backdrop-filter: blur(10px); display: flex; gap: 10px; padding: 12px 0; overflow-x: auto; z-index: 80;
-    }
-    .chip { padding: 7px 14px; border-radius: var(--radius-sm); background: var(--bg-chip); font-size: 13px; font-weight: 500; white-space: nowrap; }
-    .chip:hover { background: var(--bg-hover); }
-    .chip.active { background: var(--bg-chip-active); color: var(--text-chip-active); font-weight: 700; }
-
-    .section-heading { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 12px; font-size: 18px; font-weight: 700; }
-    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px 16px; }
-    .video-card { cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
-    .thumb-wrap { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-surface); }
-    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; }
-    .video-card:hover .thumb-wrap img { transform: scale(1.03); }
-    .duration-badge { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,0.85); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; }
-    .video-meta { display: flex; gap: 12px; align-items: flex-start; }
-    .channel-avatar { width: 36px; height: 36px; border-radius: 50%; background: #2e2646; color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
-    .video-title { font-size: 15px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .video-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
-
-    .shorts-stage { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 16px 0; }
-    .short-card { display: flex; align-items: flex-end; gap: 14px; width: 100%; max-width: 460px; }
-    .short-frame { position: relative; flex: 1; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #141418; border: 1px solid var(--border-subtle); }
-    .short-frame img { width: 100%; height: 100%; object-fit: cover; }
-    .short-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 45%); display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; gap: 8px; }
-    .short-actions { display: flex; flex-direction: column; gap: 12px; }
-    .short-action-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--bg-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px; }
-    .short-action-btn.active { background: var(--accent-strong); color: #fff; }
-
-    .channel-banner { height: 190px; border-radius: 16px; background: linear-gradient(135deg, #181822, #3b2667, #1e1b4b); background-size: cover; background-position: center; position: relative; overflow: hidden; margin-top: 12px; border: 1px solid var(--border-subtle); }
-    .channel-banner-actions { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; }
-    .channel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px; }
-    .channel-profile { display: flex; align-items: center; gap: 18px; }
-    .channel-avatar-lg { width: 78px; height: 78px; border-radius: 50%; background: #2e2646; color: var(--accent); display: grid; place-items: center; font-size: 28px; font-weight: 800; overflow: hidden; }
-    .channel-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
-
-    .card-panel { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
-    .field label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
-    .field input, .field textarea, .field select { width: 100%; background: #0d0d11; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
-    .field textarea { min-height: 76px; resize: vertical; }
-    .badge-2fa { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(167, 139, 250, 0.16); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.4); }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
-    .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; }
-    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .player-box { aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
-    .player-box video { width: 100%; height: 100%; }
-    .provider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
-    .provider-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-surface); font-weight: 600; text-align: center; }
-    .provider-btn:hover { border-color: var(--accent); }
-    .otp-input { width: 100%; letter-spacing: 0.45em; text-align: center; font-size: 22px; font-weight: 700; background: #0d0d11; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; }
-    .recovery-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: #0d0d11; border: 1px dashed rgba(167, 139, 250, 0.45); font-size: 12px; color: var(--text-secondary); }
-
-    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #f3f4f6; color: #0b0b0d; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 300; }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    .mobile-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 85; }
-    @media (max-width: 860px) {
-      .sidebar { transform: translateX(-100%); width: var(--sidebar-w); }
-      .sidebar.open, .sidebar.mini.open { transform: translateX(0); width: var(--sidebar-w); }
-      .mobile-backdrop.open { display: block; }
-      .main, .sidebar.mini ~ .main { margin-left: 0; padding: 0 12px 48px; }
-      .header-center { margin: 0 6px; }
-      .search-submit { width: 46px; }
-      .jojoa-logo { font-size: 23px; }
-      .pill-btn .label-hide-sm { display: none; }
-    }
-  </style>
+    .lv { scroll-snap-align: start; }
+    .feature-grid { grid-template-columns: 1fr; }
+    #features { padding: 3rem 1rem 4rem; }
+    .section-divider { margin: 0 1rem; }
+    #results-section { padding: 1.5rem 1rem 3rem; }
+    .search-box { padding: 0.7rem 0.8rem; }
+    .shortcuts { gap: 0.8rem; }
+  }
+</style>
 </head>
 <body>
-  <header class="header">
-    <div class="header-left">
-      <button class="icon-btn" id="menuToggleBtn" aria-label="메뉴 토글">☰</button>
-      <button class="jojoa-logo" data-route="home" aria-label="jojoa 홈">
-        <span class="w">jo</span><span class="p">j</span><span class="w">oa</span>
-        <span class="jojoa-tag">TV</span>
-      </button>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<nav>
+  <a class="nav-logo" href="#home">jo<span>jo</span>a</a>
+  <div class="nav-links">
+    <a href="#home">홈</a>
+    <a href="#features">소개</a>
+    <a href="video.html" class="nav-video">🎬 영상</a>
+    <a href="jojoa_관리자페이지.html" target="_blank" style="color:var(--accent3);">🔧 관리자</a>
+    <button id="authBtn" class="auth-btn" onclick="showAuthModal()">로그인</button>
+  </div>
+</nav>
+<section id="home">
+  <h1 class="hero-title">jo<em>jo</em>a</h1>
+  <p class="hero-sub">빠르고 정확하게. 세상 모든 정보를 한 곳에서 검색하세요.</p>
+  <div class="search-wrap">
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
+      </svg>
+      <input id="q" type="text" placeholder="무엇이든 검색해보세요..." autocomplete="off" onkeydown="if(event.key==='Enter')doSearch()"/>
+      <button id="btn" onclick="doSearch()">검색</button>
     </div>
-
-    <form class="header-center" id="searchForm">
-      <div class="search-box">
-        <input id="searchInput" type="search" placeholder="jojoa에서 동영상, 채널 검색" autocomplete="off" />
+    <div class="chips">
+      <span class="chip" onclick="setQ('오늘 날씨')">오늘 날씨</span>
+      <span class="chip" onclick="setQ('부산 맛집')">부산 맛집</span>
+      <span class="chip" onclick="setQ('최신 뉴스')">최신 뉴스</span>
+      <span class="chip" onclick="setQ('파이썬 튜토리얼')">파이썬 튜토리얼</span>
+      <span class="chip" onclick="setQ('주식 시황')">주식 시황</span>
+    </div>
+  </div>
+  <a class="video-banner" href="video.html">
+    <span class="vb-play">▶</span>
+    <span class="vb-text"><b>jojoa video</b><small>영상을 올리고, 함께 보세요</small></span>
+    <span class="vb-go">영상 보러가기 →</span>
+  </a>
+  <div class="latest" id="latest" style="display:none">
+    <div class="latest-head"><span>최신 영상</span><a href="video.html">전체 보기 →</a></div>
+    <div class="latest-row" id="latestRow"></div>
+  </div>
+  <div class="shortcuts" id="shortcuts"></div>
+  <button class="manage-shortcut-btn" onclick="manageShortcuts()">단축키 관리</button>
+</section>
+<div class="section-divider"></div>
+<section id="results-section">
+  <div id="meta" class="results-meta"></div>
+  <div id="list"></div>
+  <div id="msg"></div>
+</section>
+<section id="features">
+  <div class="section-label">about</div>
+  <h2 class="section-title">심플한 시작 페이지</h2>
+  <p class="section-sub">검색하고, 자주 가는 사이트는 단축키로 바로 이동하세요.</p>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(123,110,246,0.14);">🔎</div>
+      <h3>웹 검색</h3>
+      <p>키워드 하나로 웹 전체를 빠르게 검색합니다.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(52,211,153,0.14);">⚡</div>
+      <h3>빠른 접근</h3>
+      <p>자주 가는 사이트를 첫 화면에 등록해두세요.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(251,191,36,0.14);">☁️</div>
+      <h3>로그인 연동</h3>
+      <p>로그인하면 단축키가 어디서든 똑같이 보여요.</p>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="fl">jo<span>jo</span>a</div>
+  <p>검색과 단축키를 한 곳에서.</p>
+</footer>
+<div id="shortcutModal" class="shortcut-modal">
+  <div class="shortcut-content">
+    <button class="modal-close" onclick="closeShortcutModal()">×</button>
+    <h2 style="margin-bottom:1rem;">단축키 관리</h2>
+    <div class="shortcut-form">
+      <input id="shortcutName" class="shortcut-input" type="text" placeholder="이름"/>
+      <input id="shortcutUrl" class="shortcut-input" type="url" placeholder="https://example.com"/>
+      <div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:0.5rem;">아이콘</div>
+        <div class="selector-row">
+          <div class="icon-option selected" onclick="selectIcon('🏠', event)">🏠</div>
+          <div class="icon-option" onclick="selectIcon('💬', event)">💬</div>
+          <div class="icon-option" onclick="selectIcon('🎵', event)">🎵</div>
+          <div class="icon-option" onclick="selectIcon('📺', event)">📺</div>
+          <div class="icon-option" onclick="selectIcon('🛒', event)">🛒</div>
+          <div class="icon-option" onclick="selectIcon('⭐', event)">⭐</div>
+        </div>
       </div>
-      <button class="search-submit" type="submit" aria-label="검색">🔍</button>
+      <div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:0.5rem;">색상</div>
+        <div class="color-row">
+          <div class="color-option selected" style="background:#7b6ef6" onclick="selectColor('#7b6ef6', event)"></div>
+          <div class="color-option" style="background:#34d399" onclick="selectColor('#34d399', event)"></div>
+          <div class="color-option" style="background:#f87171" onclick="selectColor('#f87171', event)"></div>
+          <div class="color-option" style="background:#fbbf24" onclick="selectColor('#fbbf24', event)"></div>
+          <div class="color-option" style="background:#38bdf8" onclick="selectColor('#38bdf8', event)"></div>
+        </div>
+      </div>
+      <button class="save-shortcut-btn" onclick="addShortcut()">저장</button>
+    </div>
+    <div style="margin:1.5rem 0 1rem;font-size:13px;color:var(--text2);">추천 단축키</div>
+    <div class="suggested-grid" id="suggestedGrid"></div>
+    <div id="shortcutsList" style="margin-top:1.5rem;"></div>
+  </div>
+</div>
+<div id="authModal" class="auth-modal">
+  <div class="auth-content">
+    <button class="auth-close" onclick="closeAuthModal()">×</button>
+    <div class="auth-header">
+      <div class="auth-title">계정</div>
+      <div class="auth-subtitle">로그인 후 단축키를 동기화할 수 있습니다.</div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">로그인</button>
+      <button class="auth-tab" onclick="switchTab('signup')">회원가입</button>
+    </div>
+    <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+      <input class="auth-input" type="email" placeholder="이메일" required/>
+      <input class="auth-input" type="password" placeholder="비밀번호" required/>
+      <button class="auth-submit" type="submit">로그인</button>
     </form>
-
-    <div class="header-right" id="headerAuthArea"></div>
-  </header>
-
-  <div class="mobile-backdrop" id="mobileBackdrop"></div>
-
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <button class="nav-item active" data-route="home">🏠 <span class="nav-label">홈</span></button>
-      <button class="nav-item" data-route="shorts">⚡ <span class="nav-label">Shorts</span></button>
-      <button class="nav-item" data-route="subscriptions">📺 <span class="nav-label">구독</span></button>
-      <button class="nav-item" data-route="channel">👤 <span class="nav-label">내 채널</span></button>
-      <div class="sidebar-divider"></div>
-      <div class="sidebar-section-title">구독 중인 채널</div>
-      <div id="sidebarSubsList"></div>
-    </aside>
-
-    <main class="main">
-      <div class="category-bar" id="categoryBar"></div>
-      <div id="viewContainer"></div>
-    </main>
+    <form id="signupForm" class="auth-form" onsubmit="handleSignup(event)" style="display:none;">
+      <input class="auth-input" type="text" placeholder="이름" required/>
+      <input class="auth-input" type="email" placeholder="이메일" required/>
+      <input class="auth-input" type="password" placeholder="비밀번호" required/>
+      <button class="auth-submit" type="submit">회원가입</button>
+    </form>
+    <div class="auth-divider">또는</div>
+    <button class="google-btn" onclick="handleGoogleLogin()">Google로 로그인</button>
   </div>
+</div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDaoaW5lGKXxJi-CVlWrj92itUf440R_MU",
+  authDomain: "jojoa-2b05f.firebaseapp.com",
+  projectId: "jojoa-2b05f",
+  storageBucket: "jojoa-2b05f.firebasestorage.app",
+  messagingSenderId: "204831169873",
+  appId: "1:204831169873:web:c88ffa91b8988e7de0c770",
+  measurementId: "G-KEFR8EYP0R"
+};
 
-  <!-- Watch Modal -->
-  <div class="modal-backdrop" id="watchModal">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 id="watchTitle">영상 제목</h3>
-        <button class="icon-btn" id="closeWatchModal">✕</button>
-      </div>
-      <div class="player-box"><video id="watchVideo" controls playsinline></video></div>
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <div>
-          <strong id="watchChannel"></strong>
-          <div id="watchMeta" style="font-size:13px; color:var(--text-secondary);"></div>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button class="pill-btn" id="watchLikeBtn">👍 <span id="watchLikeCount">0</span></button>
-          <button class="pill-btn primary" id="watchSubBtn">구독</button>
-        </div>
-      </div>
-      <p id="watchDesc" style="margin-top:14px; font-size:14px; color:var(--text-secondary);"></p>
-    </div>
-  </div>
+let app, auth, db;
+let currentUser = null;
+let selectedIcon = '🏠';
+let selectedColor = '#7b6ef6';
+let editingIndex = -1;
 
-  <!-- Auth + 2FA Modal -->
-  <div class="modal-backdrop" id="authModal">
-    <div class="modal" style="max-width:470px;">
-      <div class="modal-head">
-        <h3 id="authModalTitle">jojoa 로그인</h3>
-        <button class="icon-btn" id="closeAuthModal">✕</button>
-      </div>
-      <div id="authStep1">
-        <p style="font-size:13px; color:var(--text-secondary);">
-          Supabase Auth + 2단계 인증(OTP/TOTP) 흐름입니다. 소셜 버튼을 누르면 2단계 인증 단계로 넘어갑니다.
-        </p>
-        <div class="provider-grid">
-          <button class="provider-btn" data-provider="Google">Google 로그인</button>
-          <button class="provider-btn" data-provider="Naver">Naver 로그인</button>
-          <button class="provider-btn" data-provider="Kakao">Kakao 로그인</button>
-          <button class="provider-btn" data-provider="Daum">Daum 연동</button>
-        </div>
-        <form id="demoLoginForm" class="field" style="display:flex; gap:8px;">
-          <input type="text" id="demoNameInput" placeholder="닉네임 (예: 원우채널)" required />
-          <button class="pill-btn primary" type="submit">다음</button>
-        </form>
-      </div>
-      <div id="authStep2" style="display:none;">
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-          <strong id="pendingAccountLabel"></strong> 계정의 2단계 인증 코드 6자리를 입력하세요. (테스트 코드: <strong>123456</strong>)
-        </p>
-        <form id="otpForm" style="display:flex; flex-direction:column; gap:12px;">
-          <input id="otpInput" class="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
-          <div style="display:flex; gap:8px; justify-content:flex-end;">
-            <button type="button" class="pill-btn" id="backToStep1Btn">이전</button>
-            <button type="submit" class="pill-btn primary">2단계 인증 완료</button>
-          </div>
-        </form>
-        <div class="recovery-box">복구 코드 예시: <code>JJ-8492-1044</code> · <code>JJ-5521-9038</code></div>
-      </div>
-    </div>
-  </div>
+const COLORS = ['#7b6ef6', '#34d399', '#f87171', '#fbbf24', '#a78bfa', '#38bdf8'];
+const defaultShortcuts = [];
+const suggestedShortcuts = [
+  { name: '네이버', url: 'https://www.naver.com', icon: 'N', color: '#03C75A', isText: true },
+  { name: '유튜브', url: 'https://www.youtube.com', icon: '▶', color: '#FF0000', isText: true },
+  { name: '틱톡', url: 'https://www.tiktok.com', icon: 't', color: '#000000', isText: true },
+  { name: 'ChatGPT', url: 'https://chat.openai.com', icon: '💬', color: '#10A37F', isText: false },
+  { name: 'Gemini', url: 'https://gemini.google.com', icon: '✨', color: 'linear-gradient(135deg, #4285F4, #DB4437)', isText: false },
+  { name: 'Claude', url: 'https://claude.ai', icon: '🤖', color: '#CC9B7A', isText: false },
+  { name: '조조아', url: 'https://metromartjowonwoo.github.io/jojoa/', icon: '🐾', color: 'linear-gradient(135deg, #FF6B9D, #FFA07A)', isText: false }
+];
 
-  <div class="toast" id="toast"></div>
+try {
+  if (typeof firebase === 'undefined') throw new Error('Firebase 스크립트를 불러오지 못했어요');
+  app = firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  auth.onAuthStateChanged((user) => {
+    currentUser = user;
+    updateAuthUI(user);
+    if (user) loadUserShortcuts(user.uid);
+  });
+} catch (error) {
+  console.warn('Firebase 없이 실행합니다:', error.message);
+}
 
-  <script>
-    const SUPABASE_CONFIG = { url: "", anonKey: "", mfaRequiredByDefault: true };
-    const CATEGORIES = ["전체", "브이로그", "경제·시사", "기술·개발", "로컬·상권", "취미·공방", "음악", "게임"];
+function updateAuthUI(user) {
+  const authBtn = document.getElementById('authBtn');
+  if (!authBtn) return;
+  if (user) {
+    authBtn.textContent = user.displayName || user.email;
+    authBtn.onclick = showUserMenu;
+  } else {
+    authBtn.textContent = '로그인';
+    authBtn.onclick = showAuthModal;
+  }
+}
 
-    const SEED_VIDEOS = [
-      {
-        id: "v1", title: "해운대 아침 산책과 좌동 상권 기록 4K", channelId: "c-haeundae", channelName: "해운대로그",
-        category: "브이로그", views: "14.2천회", uploadedAt: "2일 전", duration: "12:48", likes: 620,
-        thumb: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-        desc: "아침 공기 속 해운대 해변과 동네 골목의 변화를 담은 기록 영상입니다."
-      },
-      {
-        id: "v2", title: "자영업 현금흐름과 세무 리포트 정리 노트", channelId: "c-biznote", channelName: "실전비즈노트",
-        category: "경제·시사", views: "8.9천회", uploadedAt: "5일 전", duration: "18:05", likes: 410,
-        thumb: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-        desc: "매출 변동 구간에서 고정비와 환급 일정을 관리하는 기준을 정리했습니다."
-      },
-      {
-        id: "v3", title: "GitHub Pages로 jojoa 동영상 플랫폼 구조 잡기", channelId: "c-devlab", channelName: "정적웹실험실",
-        category: "기술·개발", views: "21.5천회", uploadedAt: "1주 전", duration: "24:11", likes: 980,
-        thumb: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-        desc: "단일 HTML 파일로 UI와 2단계 인증 흐름을 먼저 검증하는 설계."
-      },
-      {
-        id: "v4", title: "자수 도안 좌표 점검과 원단 테스트 작업기", channelId: "c-craft", channelName: "스티치아카이브",
-        category: "취미·공방", views: "5.4천회", uploadedAt: "3일 전", duration: "09:32", likes: 295,
-        thumb: "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?w=800&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4",
-        desc: "시작점·종료점 정렬과 테스트 스티치로 불량률을 줄이는 작업 과정."
-      }
-    ];
+function showUserMenu() {
+  if (!auth) return;
+  if (confirm('로그아웃 하시겠습니까?')) {
+    auth.signOut().then(() => {
+      saveShortcuts([]);
+      renderShortcuts();
+    });
+  }
+}
 
-    const SEED_SHORTS = [
-      { id: "s1", title: "책상 케이블 정리 30초 컷", channelId: "c-devlab", channelName: "정적웹실험실", likes: 1240, thumb: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=600&q=80" },
-      { id: "s2", title: "바다 안개 걷히는 순간", channelId: "c-haeundae", channelName: "해운대로그", likes: 890, thumb: "https://images.unsplash.com/photo-1505142468610-359e7d316be0?w=600&q=80" }
-    ];
+function showAuthModal() {
+  document.getElementById('authModal').style.display = 'flex';
+}
 
-    const STORAGE_KEY = "jojoa_tube_state_v3";
-    const DEFAULT_STATE = {
-      route: "home",
-      category: "전체",
-      search: "",
-      user: null,
-      twoFactorEnabled: SUPABASE_CONFIG.mfaRequiredByDefault,
-      channel: {
-        name: "jojoa 채널",
-        handle: "@jojoa",
-        bio: "jojoa 동영상 플랫폼의 내 채널입니다.",
-        bannerUrl: "linear-gradient(135deg, #181822, #3b2667, #1e1b4b)",
-        avatarUrl: ""
-      },
-      subscriptions: ["c-haeundae"],
-      likedVideos: [],
-      likedShorts: [],
-      userVideos: []
-    };
+function closeAuthModal() {
+  document.getElementById('authModal').style.display = 'none';
+}
 
-    function deepClone(obj) {
-      return JSON.parse(JSON.stringify(obj));
+function switchTab(tab) {
+  const tabs = document.querySelectorAll('.auth-tab');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  tabs.forEach(t => t.classList.remove('active'));
+  if (tab === 'login') {
+    tabs[0].classList.add('active');
+    loginForm.style.display = 'flex';
+    signupForm.style.display = 'none';
+  } else {
+    tabs[1].classList.add('active');
+    loginForm.style.display = 'none';
+    signupForm.style.display = 'flex';
+  }
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const form = e.target;
+  const email = form[0].value;
+  const password = form[1].value;
+  if (!auth) {
+    alert('Firebase가 설정되지 않았습니다.');
+    return;
+  }
+  auth.signInWithEmailAndPassword(email, password)
+    .then(() => {
+      closeAuthModal();
+      alert('로그인 성공! 😊');
+    })
+    .catch((error) => {
+      alert('로그인 실패: ' + error.message);
+    });
+}
+
+function handleSignup(e) {
+  e.preventDefault();
+  const form = e.target;
+  const name = form[0].value;
+  const email = form[1].value;
+  const password = form[2].value;
+  if (!auth) {
+    alert('Firebase가 설정되지 않았습니다.');
+    return;
+  }
+  auth.createUserWithEmailAndPassword(email, password)
+    .then((userCredential) => userCredential.user.updateProfile({ displayName: name }))
+    .then(() => {
+      closeAuthModal();
+      alert('회원가입 성공! 😊');
+    })
+    .catch((error) => {
+      alert('회원가입 실패: ' + error.message);
+    });
+}
+
+function handleGoogleLogin() {
+  if (!auth) {
+    alert('Firebase가 설정되지 않았습니다.');
+    return;
+  }
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider)
+    .then(() => {
+      closeAuthModal();
+      alert('Google 로그인 성공! 😊');
+    })
+    .catch((error) => {
+      alert('Google 로그인 실패: ' + error.message);
+    });
+}
+
+function loadUserShortcuts(uid) {
+  if (!db) return;
+  db.collection('users').doc(uid).collection('shortcuts').get()
+    .then((querySnapshot) => {
+      const shortcuts = [];
+      querySnapshot.forEach((doc) => shortcuts.push(doc.data()));
+      saveShortcuts(shortcuts);
+      renderShortcuts();
+    })
+    .catch((error) => console.error('단축키 로드 실패:', error));
+}
+
+function saveUserShortcuts(shortcuts) {
+  if (!currentUser || !db) return;
+  const userRef = db.collection('users').doc(currentUser.uid).collection('shortcuts');
+  userRef.get().then((querySnapshot) => {
+    const batch = db.batch();
+    querySnapshot.forEach((doc) => batch.delete(doc.ref));
+    return batch.commit();
+  }).then(() => {
+    const batch = db.batch();
+    shortcuts.forEach((shortcut, index) => {
+      const docRef = userRef.doc(`shortcut_${index}`);
+      batch.set(docRef, shortcut);
+    });
+    return batch.commit();
+  }).catch((error) => console.error('단축키 저장 실패:', error));
+}
+
+async function checkSearchCache(query) {
+  if (!db) return null;
+  const normalizedQuery = query.toLowerCase().trim();
+  try {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const snapshot = await db.collection('searchCache')
+      .where('query', '==', normalizedQuery)
+      .where('timestamp', '>', sevenDaysAgo)
+      .orderBy('timestamp', 'desc')
+      .limit(1)
+      .get();
+    if (!snapshot.empty) {
+      console.log('✅ 캐시 Hit');
+      return snapshot.docs[0].data().results || [];
     }
+    return null;
+  } catch (error) {
+    console.warn('캐시 조회 실패:', error);
+    return null;
+  }
+}
 
-    function loadState() {
-      const base = deepClone(DEFAULT_STATE);
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return base;
-        const parsed = JSON.parse(raw);
-        return {
-          ...base,
-          ...parsed,
-          channel: { ...base.channel, ...(parsed?.channel || {}) },
-          subscriptions: Array.isArray(parsed?.subscriptions) ? parsed.subscriptions : base.subscriptions,
-          likedVideos: Array.isArray(parsed?.likedVideos) ? parsed.likedVideos : [],
-          likedShorts: Array.isArray(parsed?.likedShorts) ? parsed.likedShorts : [],
-          userVideos: Array.isArray(parsed?.userVideos) ? parsed.userVideos : []
-        };
-      } catch {
-        return base;
-      }
-    }
+async function saveSearchCache(query, results) {
+  if (!db || !Array.isArray(results) || results.length === 0) return;
+  try {
+    await db.collection('searchCache').add({
+      query: query.toLowerCase().trim(),
+      originalQuery: query,
+      results,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+      resultCount: results.length
+    });
+    console.log('💾 캐시 저장 완료');
+  } catch (error) {
+    console.warn('캐시 저장 실패:', error);
+  }
+}
 
-    let state = loadState();
-    let pendingUser = null;
-    let activeWatchId = null;
+async function searchDuckDuckGo(query) {
+  try {
+    const apiUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&no_redirect=1&skip_disambig=0`;
+    const response = await fetch(apiUrl);
+    console.log('DuckDuckGo status:', response.status);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    console.log('DuckDuckGo raw:', data);
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-    }
+    const results = [];
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
-    }
-
-    function getAllVideos() { return [...state.userVideos, ...SEED_VIDEOS]; }
-    function getAllChannels() {
-      const map = new Map();
-      getAllVideos().forEach(v => map.set(v.channelId, { id: v.channelId, name: v.channelName }));
-      return Array.from(map.values());
-    }
-
-    function renderHeaderAuth() {
-      const area = document.getElementById("headerAuthArea");
-      if (state.user) {
-        area.innerHTML = `
-          <button class="pill-btn" id="openUploadBtn">＋ <span class="label-hide-sm">영상 등록</span></button>
-          <button class="pill-btn" data-route="channel">
-            <span class="avatar-sm">${escapeHtml(state.user.name.slice(0, 1))}</span>
-            <span class="label-hide-sm">${escapeHtml(state.user.name)}</span>
-          </button>
-          <button class="pill-btn" id="logoutBtn">로그아웃</button>
-        `;
-        document.getElementById("logoutBtn").onclick = () => { state.user = null; saveState(); render(); showToast("로그아웃되었습니다."); };
-        document.getElementById("openUploadBtn").onclick = () => { state.route = "channel"; saveState(); render(); };
-      } else {
-        area.innerHTML = `<button class="pill-btn primary" id="openAuthBtn">로그인</button>`;
-        document.getElementById("openAuthBtn").onclick = openAuthModal;
-      }
-    }
-
-    function renderSidebarSubs() {
-      const container = document.getElementById("sidebarSubsList");
-      const channels = getAllChannels().filter(c => state.subscriptions.includes(c.id));
-      if (!channels.length) {
-        container.innerHTML = `<div style="padding:8px 12px; font-size:12px; color:var(--text-secondary);">구독 채널이 없습니다.</div>`;
-        return;
-      }
-      container.innerHTML = channels.map(ch => `
-        <button class="sub-item" data-filter-channel="${ch.id}">
-          <span class="sub-dot">${escapeHtml(ch.name.slice(0, 1))}</span>
-          <span class="sub-name">${escapeHtml(ch.name)}</span>
-        </button>
-      `).join("");
-    }
-
-    function renderCategories() {
-      const bar = document.getElementById("categoryBar");
-      bar.style.display = state.route === "home" ? "flex" : "none";
-      bar.innerHTML = CATEGORIES.map(cat => `
-        <button class="chip ${state.category === cat ? "active" : ""}" data-cat="${cat}">${cat}</button>
-      `).join("");
-    }
-
-    function renderVideoCards(videos) {
-      if (!videos.length) return `<div class="card-panel" style="text-align:center; color:var(--text-secondary);">조건에 맞는 동영상이 없습니다.</div>`;
-      return `
-        <div class="video-grid">
-          ${videos.map(v => `
-            <article class="video-card" data-video-id="${v.id}">
-              <div class="thumb-wrap">
-                <img src="${escapeAttr(v.thumb)}" alt="${escapeAttr(v.title)}" loading="lazy" />
-                <span class="duration-badge">\${escapeHtml(v.duration)}</span>
-              </div>
-              <div class="video-meta">
-                <div class="channel-avatar">\${escapeHtml(v.channelName.slice(0, 1))}</div>
-                <div style="min-width:0;">
-                  <div class="video-title">\${escapeHtml(v.title)}</div>
-                  <div class="video-sub">\${escapeHtml(v.channelName)} · 조회수 ${escapeHtml(v.views)} ·${escapeHtml(v.uploadedAt)}</div>
-                </div>
-              </div>
-            </article>
-          `).join("")}
-        </div>
-      `;
-    }
-
-    function renderHomeView() {
-      const q = state.search.trim().toLowerCase();
-      const filtered = getAllVideos().filter(v => {
-        const matchCat = state.category === "전체" || v.category === state.category;
-        const matchQ = !q || v.title.toLowerCase().includes(q) || v.channelName.toLowerCase().includes(q);
-        return matchCat && matchQ;
+    function pushResult(title, url, content) {
+      if (!url) return;
+      results.push({
+        title: (title || '검색 결과').trim(),
+        url: url.trim(),
+        content: (content || '').trim()
       });
-      const heading = q ? `"${state.search}" 검색 결과 (${filtered.length})` : `${state.category} 추천 동영상`;
-      return `
-        <div class="section-heading">
-          <span>${escapeHtml(heading)}</span>
-          ${q ? `<button class="pill-btn" id="clearSearchBtn">검색 초기화</button>` : ""}
-        </div>
-        ${renderVideoCards(filtered)}
-      `;
     }
 
-    function renderSubscriptionsView() {
-      const channels = getAllChannels();
-      const subVideos = getAllVideos().filter(v => state.subscriptions.includes(v.channelId));
-      return `
-        <div class="section-heading"><span>구독 목록 (${state.subscriptions.length})</span></div>
-        <div class="card-panel" style="display:flex; flex-wrap:wrap; gap:10px;">
-          ${channels.map(ch => {
-            const isSub = state.subscriptions.includes(ch.id);
-            return `<button class="pill-btn ${isSub ? "primary" : ""}" data-toggle-sub="${ch.id}">${escapeHtml(ch.name)} ·${isSub ? "구독중" : "구독하기"}</button>`;
-          }).join("")}
-        </div>
-        <div class="section-heading"><span>구독 채널 최신 영상</span></div>
-        ${renderVideoCards(subVideos)}
-      `;
+    if (data.AbstractURL) {
+      pushResult(data.Heading || 'Top Result', data.AbstractURL, data.AbstractText || data.AbstractSource || '');
     }
 
-    function renderShortsView() {
-      return `
-        <div class="section-heading"><span>Shorts 피드</span></div>
-        <div class="shorts-stage">
-          ${SEED_SHORTS.map(s => {
-            const liked = state.likedShorts.includes(s.id);
-            const subbed = state.subscriptions.includes(s.channelId);
-            return `
-              <div class="short-card">
-                <div class="short-frame">
-                  <img src="${escapeAttr(s.thumb)}" alt="${escapeAttr(s.title)}" />
-                  <div class="short-overlay">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <strong>@\${escapeHtml(s.channelName)}</strong>
-                      <button class="pill-btn \${subbed ? "" : "primary"}" style="height:28px; font-size:12px;" data-short-sub="${s.channelId}">${subbed ? "구독중" : "구독"}</button>
-                    </div>
-                    <div style="font-size:14px;">\${escapeHtml(s.title)}</div>
-                  </div>
-                </div>
-                <div class="short-actions">
-                  <button class="short-action-btn \${liked ? "active" : ""}" data-short-like="${s.id}"><span>♥</span><span>${s.likes + (liked ? 1 : 0)}</span></button>
-                  <button class="short-action-btn" data-short-share="\${s.id}"><span>↗</span><span>공유</span></button>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+    if (data.Answer && data.AnswerType) {
+      pushResult(
+        data.Heading || `${query} 답변`,
+        data.AbstractURL || `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
+        data.Answer
+      );
     }
 
-    function renderChannelView() {
-      const ch = state.channel;
-      const isUrlBanner = ch.bannerUrl.startsWith("http") || ch.bannerUrl.startsWith("data:");
-      const bannerStyle = isUrlBanner ? `background-image:url('${escapeAttr(ch.bannerUrl)}')` : `background:${ch.bannerUrl}`;
-      return `
-        <div class="channel-banner" style="${bannerStyle}">
-          <div class="channel-banner-actions">
-            <label class="pill-btn" style="cursor:pointer;">배너 이미지 업로드<input type="file" id="bannerFileInput" accept="image/*" hidden /></label>
-            <button class="pill-btn" id="resetBannerBtn">기본 배너</button>
-          </div>
-        </div>
-        <div class="channel-header">
-          <div class="channel-profile">
-            <div class="channel-avatar-lg">${ch.avatarUrl ? `<img src="\${escapeAttr(ch.avatarUrl)}" alt="프로필" />` : escapeHtml(ch.name.slice(0, 1))}</div>
-            <div>
-              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <h2 style="font-size:24px;">${escapeHtml(ch.name)}</h2>
-                <span class="badge-2fa">${state.twoFactorEnabled ? "2단계 인증 활성" : "2단계 인증 꺼짐"}</span>
-              </div>
-              <div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(ch.handle)} · 구독자 ${state.subscriptions.length}명 (데모)</div>
-              <p style="font-size:14px; color:var(--text-secondary); margin-top:6px;">${escapeHtml(ch.bio)}</p>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="pill-btn" id="toggle2faBtn">${state.twoFactorEnabled ? "2FA 끄기" : "2FA 켜기"}</button>
-            <label class="pill-btn" style="cursor:pointer;">프로필 사진 변경<input type="file" id="avatarFileInput" accept="image/*" hidden /></label>
-          </div>
-        </div>
-        <div class="card-panel">
-          <h3>채널 정보 관리</h3>
-          <form id="channelForm" class="form-grid">
-            <div class="field"><label>채널명</label><input type="text" id="chNameInput" value="${escapeAttr(ch.name)}" required /></div>
-            <div class="field"><label>핸들</label><input type="text" id="chHandleInput" value="${escapeAttr(ch.handle)}" required /></div>
-            <div class="field" style="grid-column:1 / -1;"><label>채널 소개</label><textarea id="chBioInput">${escapeHtml(ch.bio)}</textarea></div>
-            <div style="grid-column:1 / -1;"><button class="pill-btn primary" type="submit">채널 정보 저장</button></div>
-          </form>
-        </div>
-        <div class="card-panel">
-          <h3>새 동영상 메타데이터 등록 (로컬 테스트용)</h3>
-          <form id="addVideoForm" class="form-grid">
-            <div class="field"><label>제목</label><input type="text" id="newVideoTitle" placeholder="예: 해운대 야경 산책" required /></div>
-            <div class="field"><label>카테고리</label><select id="newVideoCat">${CATEGORIES.filter(c => c !== "전체").map(c => `<option value="${c}">${c}</option>`).join("")}</select></div>
-            <div class="field"><label>썸네일 이미지 URL</label><input type="url" id="newVideoThumb" placeholder="https://..." /></div>
-            <div class="field"><label>MP4 영상 URL (선택)</label><input type="url" id="newVideoUrl" placeholder="https://.../sample.mp4" /></div>
-            <div style="grid-column:1 / -1;"><button class="pill-btn primary" type="submit">목록에 추가</button></div>
-          </form>
-        </div>
-        <div class="section-heading"><span>내가 등록한 영상 (${state.userVideos.length})</span></div>
-        ${renderVideoCards(state.userVideos)}
-      `;
+    if (data.Results && Array.isArray(data.Results)) {
+      for (const item of data.Results) {
+        pushResult(item.Text?.split(' - ')[0] || item.Text, item.FirstURL, item.Text);
+      }
     }
 
-    function render() {
-      const container = document.getElementById("viewContainer");
-      try {
-        renderHeaderAuth();
-        renderSidebarSubs();
-        renderCategories();
-        document.querySelectorAll(".sidebar .nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.route === state.route));
-        if (state.route === "shorts") { container.innerHTML = renderShortsView(); bindShortsEvents(); }
-        else if (state.route === "subscriptions") { container.innerHTML = renderSubscriptionsView(); bindVideoCardEvents(); }
-        else if (state.route === "channel") { container.innerHTML = renderChannelView(); bindChannelEvents(); bindVideoCardEvents(); }
-        else { container.innerHTML = renderHomeView(); bindVideoCardEvents(); }
-      } catch (err) {
-        container.innerHTML = `
-          <div class="card-panel" style="margin-top:20px;">
-            <h3>화면 렌더링 오류 복구</h3>
-            <p style="font-size:13px; color:var(--text-secondary); margin:8px 0 12px;">${escapeHtml(err?.message || String(err))}</p>
-            <button class="pill-btn primary" id="resetLocalStateBtn">로컬 데이터 초기화 후 다시 열기</button>
-          </div>
-        `;
-        document.getElementById("resetLocalStateBtn")?.addEventListener("click", () => {
-          localStorage.removeItem(STORAGE_KEY);
-          state = deepClone(DEFAULT_STATE);
-          render();
+    function extractTopics(topics) {
+      if (!Array.isArray(topics)) return;
+      for (const topic of topics) {
+        if (topic.FirstURL && topic.Text) {
+          pushResult(topic.Text.split(' - ')[0] || topic.Text, topic.FirstURL, topic.Text);
+        } else if (Array.isArray(topic.Topics)) {
+          extractTopics(topic.Topics);
+        }
+      }
+    }
+
+    extractTopics(data.RelatedTopics);
+
+    const unique = [];
+    const seen = new Set();
+    for (const item of results) {
+      if (!item.url || seen.has(item.url)) continue;
+      seen.add(item.url);
+      unique.push(item);
+      if (unique.length >= 10) break;
+    }
+
+    console.log('DuckDuckGo parsed results:', unique);
+    return unique;
+  } catch (error) {
+    console.error('DuckDuckGo 검색 실패:', error);
+    return [];
+  }
+}
+
+function createFallbackResults(query) {
+  const encoded = encodeURIComponent(query);
+  return [
+    {
+      title: `${query} - DuckDuckGo에서 검색`,
+      url: `https://duckduckgo.com/?q=${encoded}`,
+      content: `${query} 검색 결과를 DuckDuckGo에서 확인합니다.`
+    },
+    {
+      title: `${query} - 네이버에서 검색`,
+      url: `https://search.naver.com/search.naver?query=${encoded}`,
+      content: `${query} 검색 결과를 네이버에서 확인합니다.`
+    },
+    {
+      title: `${query} - 구글에서 검색`,
+      url: `https://www.google.com/search?q=${encoded}`,
+      content: `${query} 검색 결과를 구글에서 확인합니다.`
+    }
+  ];
+}
+
+
+async function logSearch(query, resultCount) {
+  if (!db) return;
+  try {
+    await db.collection('searchLogs').add({
+      query: query.toLowerCase().trim(),
+      originalQuery: query,
+      userId: currentUser ? currentUser.uid : null,
+      resultCount: resultCount || 0,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (error) {
+    console.warn('검색 로그 저장 실패:', error);
+  }
+}
+
+async function logClick(query, item, position) {
+  if (!db || !item || !item.url) return;
+  try {
+    await db.collection('clickLogs').add({
+      query: query.toLowerCase().trim(),
+      originalQuery: query,
+      url: item.url,
+      title: item.title || '',
+      position: position,
+      userId: currentUser ? currentUser.uid : null,
+      domain: getDomain(item.url),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    const statId = btoa(unescape(encodeURIComponent(`${query.toLowerCase().trim()}||${item.url}`))).replace(/=/g, '');
+    const statRef = db.collection('rankingStats').doc(statId);
+
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(statRef);
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      if (snap.exists) {
+        const clicks = (snap.data().clicks || 0) + 1;
+        tx.update(statRef, {
+          clicks,
+          lastClickedAt: now,
+          title: item.title || '',
+          domain: getDomain(item.url),
+          originalQuery: query,
+          query: query.toLowerCase().trim(),
+          url: item.url
+        });
+      } else {
+        tx.set(statRef, {
+          query: query.toLowerCase().trim(),
+          originalQuery: query,
+          url: item.url,
+          title: item.title || '',
+          domain: getDomain(item.url),
+          clicks: 1,
+          lastClickedAt: now
         });
       }
+    });
+  } catch (error) {
+    console.warn('클릭 로그 저장 실패:', error);
+  }
+}
+
+async function getRankingStats(query) {
+  if (!db) return {};
+  try {
+    const snapshot = await db.collection('rankingStats')
+      .where('query', '==', query.toLowerCase().trim())
+      .get();
+    const stats = {};
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      if (data.url) stats[data.url] = data;
+    });
+    return stats;
+  } catch (error) {
+    console.warn('랭킹 통계 조회 실패:', error);
+    return {};
+  }
+}
+
+function rerankResults(items, stats) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  return items
+    .map((item, index) => {
+      const stat = stats[item.url];
+      const clickBonus = stat ? (stat.clicks || 0) * 5 : 0;
+      const baseScore = Math.max(0, 100 - index * 3);
+      return {
+        ...item,
+        _score: baseScore + clickBonus,
+        _clicks: stat ? (stat.clicks || 0) : 0
+      };
+    })
+    .sort((a, b) => b._score - a._score);
+}
+
+async function loadTrendingSearches() {
+  if (!db) return;
+  try {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const snapshot = await db.collection('searchLogs')
+      .where('createdAt', '>=', sevenDaysAgo)
+      .limit(100)
+      .get();
+
+    const counter = {};
+    snapshot.forEach((doc) => {
+      const q = doc.data().originalQuery || doc.data().query;
+      if (!q) return;
+      counter[q] = (counter[q] || 0) + 1;
+    });
+
+    const trending = Object.entries(counter)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([q]) => q);
+
+    renderTrendingSearches(trending);
+  } catch (error) {
+    console.warn('인기 검색어 조회 실패:', error);
+  }
+}
+
+function renderTrendingSearches(trending) {
+  const chips = document.querySelector('.chips');
+  if (!chips || !Array.isArray(trending) || trending.length === 0) return;
+  const staticChips = [
+    '오늘 날씨',
+    '부산 맛집',
+    '최신 뉴스',
+    '파이썬 튜토리얼',
+    '주식 시황'
+  ];
+  const merged = [...trending, ...staticChips.filter(x => !trending.includes(x))].slice(0, 5);
+  chips.innerHTML = merged.map(text => `<span class="chip" onclick="setQ('${text.replace(/'/g, "\'")}')">${text}</span>`).join('');
+}
+
+function getFavColor(url) {
+  let s = 0;
+  for (let i = 0; i < url.length; i++) s += url.charCodeAt(i);
+  return COLORS[s % COLORS.length];
+}
+
+function getDomain(url) {
+  try { return new URL(url).hostname.replace('www.', ''); } catch { return url || ''; }
+}
+
+function setQ(v) {
+  const qInput = document.getElementById('q');
+  if (!qInput) return;
+  qInput.value = v;
+  doSearch();
+}
+
+function renderSearchResults(items, elapsed, source, query = '') {
+  const list = document.getElementById('list');
+  const msg = document.getElementById('msg');
+  const meta = document.getElementById('meta');
+  if (!list || !msg || !meta) return;
+  if (!items || items.length === 0) {
+    meta.textContent = '';
+    msg.style.display = 'block';
+    msg.textContent = '검색 결과가 없습니다.';
+    list.innerHTML = '';
+    return;
+  }
+  meta.innerHTML = `<b>${items.length}</b>개의 검색결과 (${elapsed}초) - ${source}`;
+  msg.style.display = 'none';
+  list.innerHTML = items.map((item, i) => {
+    const domain = getDomain(item.url);
+    const fc = getFavColor(domain || 'web');
+    const fl = domain?.[0]?.toUpperCase() || 'W';
+    const snippet = ((item.content || '').replace(/\n/g, ' ').trim().slice(0, 200) || '설명이 없습니다.') + '...';
+    const clicksBadge = item._clicks ? `<span style="margin-left:8px;color:var(--amber);font-size:11px;">인기 ${item._clicks}</span>` : '';
+    return `
+      <div class="rcard" style="animation-delay:${i * 0.05}s">
+        <div class="rurl">
+          <span class="fav" style="background:${fc}">${fl}</span>
+          ${domain}
+          ${clicksBadge}
+        </div>
+        <a class="rtitle" href="${item.url}" target="_blank" rel="noopener noreferrer" onclick="handleResultClick(event, ${i}, '${encodeURIComponent(query)}')">${item.title || '제목 없음'}</a>
+        <div class="rdesc">${snippet}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function handleResultClick(event, index, encodedQuery) {
+  try {
+    const query = decodeURIComponent(encodedQuery || '');
+    const items = window.__lastSearchItems || [];
+    const item = items[index];
+    if (!item) return;
+    await logClick(query, item, index + 1);
+  } catch (error) {
+    console.warn('결과 클릭 처리 실패:', error);
+  }
+}
+
+async function doSearch() {
+  const qInput = document.getElementById('q');
+  const rs = document.getElementById('results-section');
+  const list = document.getElementById('list');
+  const msg = document.getElementById('msg');
+  const meta = document.getElementById('meta');
+  if (!qInput || !rs || !list || !msg || !meta) {
+    console.error('검색 관련 DOM 요소를 찾지 못했습니다.');
+    return;
+  }
+  const q = qInput.value.trim();
+  if (!q) return;
+
+  rs.style.display = 'block';
+  list.innerHTML = '';
+  msg.style.display = 'none';
+  meta.innerHTML = '<span class="loading-dots">검색 중</span>';
+
+  setTimeout(() => {
+    rs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+
+  const t0 = Date.now();
+  let items = [];
+  let source = '';
+
+  try {
+    let cached = null;
+    try {
+      cached = await checkSearchCache(q);
+    } catch (cacheError) {
+      console.warn('캐시 확인 중 예외:', cacheError);
     }
 
-    function bindVideoCardEvents() {
-      document.getElementById("clearSearchBtn")?.addEventListener("click", () => { state.search = ""; document.getElementById("searchInput").value = ""; saveState(); render(); });
-      document.querySelectorAll(".video-card").forEach(card => { card.onclick = () => openWatchModal(card.dataset.videoId); });
-      document.querySelectorAll("[data-toggle-sub]").forEach(btn => { btn.onclick = () => toggleSubscription(btn.dataset.toggleSub); });
+    if (cached && cached.length > 0) {
+      items = cached;
+      source = '⚡ Cache';
+    } else {
+      items = await searchDuckDuckGo(q);
+      source = '🔍 DuckDuckGo';
+
+      if (!items || items.length === 0) {
+        console.warn('DuckDuckGo 결과 없음. fallback 결과를 표시합니다.');
+        items = createFallbackResults(q);
+        source = '↗️ 외부 검색 링크';
+      } else {
+        try {
+          await saveSearchCache(q, items);
+        } catch (saveError) {
+          console.warn('캐시 저장 중 예외:', saveError);
+        }
+      }
     }
-    function bindShortsEvents() {
-      document.querySelectorAll("[data-short-like]").forEach(btn => { btn.onclick = () => { toggleArrayItem(state.
+
+    console.log('items length:', items.length);
+    console.log('render items:', items);
+    console.log('list element:', document.getElementById('list'));
+
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
+    const stats = await getRankingStats(q);
+    items = rerankResults(items, stats);
+    window.__lastSearchItems = items;
+    await logSearch(q, items.length);
+    renderSearchResults(items, elapsed, source, q);
+  } catch (e) {
+    console.error('검색 오류:', e);
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
+    const fallback = createFallbackResults(q);
+    renderSearchResults(fallback, elapsed, '↗️ 오류 대체 링크');
+  }
+}
+
+function selectIcon(icon, event) {
+  selectedIcon = icon;
+  document.querySelectorAll('.icon-option').forEach(el => el.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+
+function selectColor(color, event) {
+  selectedColor = color;
+  document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+
+function clearForm() {
+  document.getElementById('shortcutName').value = '';
+  document.getElementById('shortcutUrl').value = '';
+  selectedIcon = '🏠';
+  selectedColor = '#7b6ef6';
+  editingIndex = -1;
+  document.querySelectorAll('.icon-option').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+  document.querySelector('.icon-option')?.classList.add('selected');
+  document.querySelector('.color-option')?.classList.add('selected');
+}
+
+function manageShortcuts() {
+  document.getElementById('shortcutModal').style.display = 'flex';
+  renderSuggestedShortcuts();
+  renderShortcutsList();
+}
+
+function closeShortcutModal() {
+  document.getElementById('shortcutModal').style.display = 'none';
+  clearForm();
+}
+
+function addShortcut() {
+  const name = document.getElementById('shortcutName').value.trim();
+  const url = document.getElementById('shortcutUrl').value.trim();
+  if (!name || !url) {
+    alert('이름과 URL을 모두 입력해주세요!');
+    return;
+  }
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    alert('올바른 URL을 입력해주세요!');
+    return;
+  }
+  const shortcuts = loadShortcuts() || defaultShortcuts;
+  const newShortcut = { name, url, icon: selectedIcon, color: selectedColor, isText: false };
+  if (editingIndex >= 0) shortcuts[editingIndex] = newShortcut;
+  else shortcuts.push(newShortcut);
+  saveShortcuts(shortcuts);
+  renderShortcuts();
+  renderShortcutsList();
+  clearForm();
+}
+
+function addSuggested(index) {
+  const shortcuts = loadShortcuts() || [];
+  const suggested = suggestedShortcuts[index];
+  if (shortcuts.some(s => s.url === suggested.url)) {
+    alert('이미 추가된 단축키입니다!');
+    return;
+  }
+  shortcuts.push(suggested);
+  saveShortcuts(shortcuts);
+  renderShortcuts();
+  renderShortcutsList();
+}
+
+function deleteShortcut(index) {
+  if (!confirm('이 단축키를 삭제하시겠습니까?')) return;
+  const shortcuts = loadShortcuts() || defaultShortcuts;
+  shortcuts.splice(index, 1);
+  saveShortcuts(shortcuts);
+  renderShortcuts();
+  renderShortcutsList();
+}
+
+function editShortcut(index) {
+  const shortcuts = loadShortcuts() || defaultShortcuts;
+  const shortcut = shortcuts[index];
+  document.getElementById('shortcutName').value = shortcut.name;
+  document.getElementById('shortcutUrl').value = shortcut.url;
+  selectedIcon = shortcut.icon;
+  selectedColor = shortcut.color;
+  editingIndex = index;
+}
+
+function saveShortcuts(shortcuts) {
+  localStorage.setItem('jojoa_shortcuts', JSON.stringify(shortcuts));
+  if (currentUser) saveUserShortcuts(shortcuts);
+}
+
+function loadShortcuts() {
+  const saved = localStorage.getItem('jojoa_shortcuts');
+  return saved ? JSON.parse(saved) : null;
+}
+
+function renderShortcuts() {
+  const container = document.getElementById('shortcuts');
+  const shortcuts = loadShortcuts() || [];
+  container.innerHTML = shortcuts.map((s) => {
+    const iconStyle = s.isText
+      ? `background:${s.color};border-color:${s.color};`
+      : s.color.includes('gradient')
+        ? `background:${s.color};border:none;`
+        : `background:${s.color};border-color:${s.color};`;
+    const iconContent = s.isText
+      ? `<span style="color:white;font-weight:bold;font-size:20px;">${s.icon}</span>`
+      : `<span style="color:white;">${s.icon}</span>`;
+    return `
+      <a href="${s.url}" target="_blank" class="shortcut-item" rel="noopener noreferrer">
+        <div class="shortcut-icon" style="${iconStyle}">${iconContent}</div>
+        <span class="shortcut-label">${s.name}</span>
+      </a>
+    `;
+  }).join('');
+}
+
+function renderSuggestedShortcuts() {
+  const container = document.getElementById('suggestedGrid');
+  container.innerHTML = suggestedShortcuts.map((s, i) => {
+    const iconStyle = s.isText
+      ? `background:${s.color};border-color:${s.color};`
+      : s.color.includes('gradient')
+        ? `background:${s.color};border:none;`
+        : `background:${s.color};border-color:${s.color};`;
+    return `
+      <div class="suggested-item" onclick="addSuggested(${i})">
+        <div class="edit-icon" style="${iconStyle}"><span style="color:white;">${s.icon}</span></div>
+        <div>
+          <div class="edit-name">${s.name}</div>
+          <div class="edit-url">${s.url}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderShortcutsList() {
+  const shortcuts = loadShortcuts() || defaultShortcuts;
+  const container = document.getElementById('shortcutsList');
+  container.innerHTML = '<h3 style="font-size:14px;color:var(--text2);margin-bottom:1rem;">등록된 단축키</h3>' + shortcuts.map((s, i) => {
+    const iconStyle = s.isText
+      ? `background:${s.color};border-color:${s.color};`
+      : s.color.includes('gradient')
+        ? `background:${s.color};border:none;`
+        : `background:${s.color};border-color:${s.color};`;
+    const iconContent = s.isText
+      ? `<span style="color:white;font-weight:bold;">${s.icon}</span>`
+      : `<span style="color:white;">${s.icon}</span>`;
+    return `
+      <div class="shortcut-item-edit">
+        <div class="edit-icon" style="${iconStyle}">${iconContent}</div>
+        <div class="edit-info">
+          <div class="edit-name">${s.name}</div>
+          <div class="edit-url">${s.url}</div>
+        </div>
+        <div class="edit-actions">
+          <button class="icon-btn" onclick="editShortcut(${i})" title="수정">✏️</button>
+          <button class="icon-btn delete" onclick="deleteShortcut(${i})" title="삭제">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+document.getElementById('authModal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'authModal') closeAuthModal();
+});
+
+document.getElementById('shortcutModal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'shortcutModal') closeShortcutModal();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!loadShortcuts()) saveShortcuts([]);
+  renderShortcuts();
+  renderSuggestedShortcuts();
+  loadTrendingSearches();
+});
+
+</script>
+<script>
+(function () {
+  var SB = 'https://xwqocchruvgeltcjxrbw.supabase.co';
+  var KEY = 'sb_publishable_4enpw36x57BlF7WK7J-gBA_rhwb-nT-';
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dur(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function ago(t) {
+    var d = (Date.now() - new Date(t).getTime()) / 1000;
+    if (d < 60) return '방금 전';
+    if (d < 3600) return Math.floor(d / 60) + '분 전';
+    if (d < 86400) return Math.floor(d / 3600) + '시간 전';
+    return Math.floor(d / 86400) + '일 전';
+  }
+  fetch(SB + '/rest/v1/videos?select=id,title,thumb_path,duration,uploader_name,views,created_at&order=created_at.desc&limit=4',
+        { headers: { apikey: KEY } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (list) {
+      if (!Array.isArray(list) || !list.length) return;
+      document.getElementById('latestRow').innerHTML = list.map(function (v) {
+        var img = v.thumb_path
+          ? '<img src="' + esc(SB + '/storage/v1/object/public/videos/' + v.thumb_path) + '" alt="" loading="lazy"/>' : '';
+        return '<a class="lv" href="watch.html?id=' + Number(v.id) + '">' +
+          '<div class="lv-thumb">' + img + (v.duration ? '<span class="lv-dur">' + dur(v.duration) + '</span>' : '') + '</div>' +
+          '<b>' + esc(v.title) + '</b>' +
+          '<small>' + esc(v.uploader_name || '익명') + ' · ' + ago(v.created_at) + '</small></a>';
+      }).join('');
+      document.getElementById('latest').style.display = '';
+    })
+    .catch(function () { /* 불러오지 못하면 이 영역은 그냥 숨겨둔다 */ });
+})();
+</script>
+</body>
+</html>

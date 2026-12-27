@@ -52,7 +52,8 @@
   .head span{font-size:12px;color:var(--text3);}
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.6rem 1.2rem;}
-  .card{cursor:pointer;animation:fadeUp .4s both;}
+  .card{display:block;color:inherit;text-decoration:none;cursor:pointer;animation:fadeUp .4s both;}
+  .card .stat{margin-top:2px;}
   .thumb{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg3);border:1px solid var(--border);}
   .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .3s;}
   .card:hover .thumb img{transform:scale(1.04);}
@@ -179,23 +180,6 @@
   </div>
 </div>
 
-<!-- player modal -->
-<div id="plOverlay" class="overlay" onclick="if(event.target===this)closePlayer()">
-  <div class="modal wide player">
-    <video id="vid" controls playsinline preload="metadata"></video>
-    <div class="pinfo">
-      <h2 id="pTitle"></h2>
-      <div class="pmeta" id="pMeta"></div>
-      <div class="pdesc" id="pDesc"></div>
-      <div id="pErr" class="msg" style="margin:-.6rem 0 1rem;"></div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn ghost" onclick="closePlayer()">닫기</button>
-        <button id="delBtn" class="btn danger" style="display:none" onclick="deleteCurrent()">삭제</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
 /* ---------- Supabase ---------- */
 const SB_URL = 'https://xwqocchruvgeltcjxrbw.supabase.co';
@@ -210,7 +194,6 @@ const pub = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 let videos = [];
 let busy = false;
 let user = null;
-let currentId = null;
 
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -235,7 +218,11 @@ function friendlyError(e) {
 
 /* ---------- 목록 ---------- */
 async function load() {
-  const { data, error } = await sb.from('videos').select('*').order('created_at', { ascending: false });
+  let { data, error } = await sb.from('videos').select('*, comments(count)').order('created_at', { ascending: false });
+  if (error) {
+    // 댓글 설정(SQL)이 아직 없어도 목록은 보이게 기본 조회로 다시 시도
+    ({ data, error } = await sb.from('videos').select('*').order('created_at', { ascending: false }));
+  }
   if (error) {
     document.getElementById('count').textContent = '';
     document.getElementById('grid').innerHTML =
@@ -262,14 +249,15 @@ function render() {
     return;
   }
   grid.innerHTML = list.map((v, i) => `
-    <div class="card" style="animation-delay:${Math.min(i, 12) * 0.04}s" onclick="play(${Number(v.id)})">
+    <a class="card" href="watch.html?id=${Number(v.id)}" style="animation-delay:${Math.min(i, 12) * 0.04}s">
       <div class="thumb">
         ${v.thumb_path ? `<img src="${esc(pub(v.thumb_path))}" alt="" loading="lazy"/>` : ''}
         ${v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : ''}
       </div>
       <h3>${esc(v.title)}</h3>
       <p>${esc(v.uploader_name || '익명')} · 조회수 ${v.views || 0}회 · ${ago(v.created_at)}</p>
-    </div>`).join('');
+      <p class="stat">♥ ${v.likes || 0} · 댓글 ${(v.comments && v.comments[0] && v.comments[0].count) || 0}</p>
+    </a>`).join('');
 }
 
 /* ---------- 업로드 ---------- */
@@ -403,54 +391,6 @@ async function saveVideo() {
   }
 }
 
-/* ---------- 재생 ---------- */
-async function play(id) {
-  const v = videos.find(x => x.id === id);
-  if (!v) return;
-  currentId = id;
-  document.getElementById('delBtn').style.display = (user && v.user_id === user.id) ? '' : 'none';
-  v.views = (v.views || 0) + 1;
-  sb.rpc('increment_views', { video_id: id }).then(() => {});
-  const el = document.getElementById('vid');
-  document.getElementById('pErr').textContent = '';
-  el.onerror = () => {
-    document.getElementById('pErr').textContent =
-      '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
-  };
-  el.src = pub(v.video_path);
-  document.getElementById('pTitle').textContent = v.title;
-  document.getElementById('pMeta').textContent = (v.uploader_name || '익명') + ' · 조회수 ' + v.views + '회 · ' + ago(v.created_at) + (v.size ? ' · ' + fmtSize(v.size) : '');
-  document.getElementById('pDesc').textContent = v.description || '';
-  document.getElementById('plOverlay').classList.add('on');
-  el.play().catch(() => {});
-  render();
-}
-function closePlayer() {
-  const el = document.getElementById('vid');
-  el.pause(); el.removeAttribute('src'); el.load();
-  document.getElementById('plOverlay').classList.remove('on');
-}
-async function deleteCurrent() {
-  const v = videos.find(x => x.id === currentId);
-  if (!v || !user || v.user_id !== user.id) return;
-  if (!confirm('이 영상을 삭제할까요? 되돌릴 수 없어요.')) return;
-  const btn = document.getElementById('delBtn');
-  const err = document.getElementById('pErr');
-  btn.disabled = true; err.textContent = '';
-  try {
-    const { data, error } = await sb.from('videos').delete().eq('id', v.id).select();
-    if (error) throw error;
-    if (!data || data.length === 0) throw new Error('삭제 권한이 없어요.');
-    const paths = [v.video_path]; if (v.thumb_path) paths.push(v.thumb_path);
-    await sb.storage.from(BUCKET).remove(paths);
-    closePlayer();
-    await load();
-  } catch (e) {
-    err.textContent = '삭제하지 못했어요. ' + friendlyError(e);
-  }
-  btn.disabled = false;
-}
-
 /* ---------- 로그인 ---------- */
 let authMode = 'login';
 function displayName(u) { return (u.user_metadata && u.user_metadata.name) || (u.email ? u.email.split('@')[0] : '회원'); }
@@ -525,13 +465,9 @@ sb.auth.getSession().then(({ data }) => { user = data.session ? data.session.use
 sb.auth.onAuthStateChange((_evt, session) => {
   user = session ? session.user : null;
   renderUser();
-  if (document.getElementById('plOverlay').classList.contains('on')) {
-    const v = videos.find(x => x.id === currentId);
-    document.getElementById('delBtn').style.display = (user && v && v.user_id === user.id) ? '' : 'none';
-  }
 });
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePlayer(); closeUpload(); closeAuth(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeUpload(); closeAuth(); } });
 
 renderUser();
 load();
