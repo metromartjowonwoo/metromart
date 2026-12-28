@@ -45,7 +45,8 @@
   .hpill svg{width:22px;height:22px;fill:currentColor;margin-left:-4px;}
   .hpill.signin{background:transparent;border:1px solid var(--border2);color:var(--accent2);padding:0 15px;}
   .hpill.signin:hover{background:rgba(167,139,250,.14);}
-  .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;flex-shrink:0;user-select:none;text-transform:uppercase;}
+  .avatar{position:relative;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;flex-shrink:0;user-select:none;text-transform:uppercase;}
+  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .me{width:32px;height:32px;font-size:15px;border:none;cursor:pointer;}
   #userArea{position:relative;display:flex;align-items:center;}
   .menu{position:absolute;right:0;top:44px;width:280px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.6);padding:8px 0;display:none;z-index:80;}
@@ -157,6 +158,7 @@
 
 <main id="main"><div class="state">불러오는 중...</div></main>
 <div id="toast"></div>
+<input id="thumbFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="changeThumb(this.files[0]);this.value=''"/>
 
 <!-- auth modal -->
 <div id="authOverlay" class="overlay" onclick="if(event.target===this)closeAuth()">
@@ -255,10 +257,11 @@ function renderVideo() {
     <div class="player"><video id="vid" controls playsinline preload="metadata"
       ${v.thumb_path ? 'poster="' + esc(pub(v.thumb_path)) + '"' : ''} src="${esc(pub(v.video_path))}"></video></div>
     <h1>${esc(v.title)}</h1>
-    <div class="vmeta">${avatarHtml(v.uploader_name)}<div><b>${esc(v.uploader_name || '익명')}</b><div class="sub">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div></div></div>
+    <div class="vmeta">${avatarHtml(v.uploader_name, '', v.user_id)}<div><b>${esc(v.uploader_name || '익명')}</b><div class="sub">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div></div></div>
     <div class="bar">
       <button id="likeBtn" class="pill" onclick="toggleLike()"></button>
       <button class="pill" onclick="share()">🔗 공유</button>
+      <button id="thumbBtn" class="pill" style="display:none" onclick="$('thumbFile').click()">🖼 썸네일 변경</button>
       <button id="delBtn" class="pill danger" style="display:none" onclick="deleteVideo()">삭제</button>
     </div>
     <div id="vErr" class="msg" style="margin:-.4rem 0 .8rem;"></div>
@@ -276,6 +279,7 @@ function renderVideo() {
 
 function renderOwnerButtons() {
   const b = $('delBtn'); if (b) b.style.display = isOwner() ? '' : 'none';
+  const t = $('thumbBtn'); if (t) t.style.display = isOwner() ? '' : 'none';
 }
 
 /* ---------- 좋아요 ---------- */
@@ -319,6 +323,50 @@ async function share() {
   const url = location.origin + location.pathname + '?id=' + video.id;
   try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); }
   catch (e) { prompt('아래 주소를 복사하세요', url); }
+}
+
+/* ---------- 썸네일 변경 (올린 사람만) ---------- */
+function imageToJpeg(file, w, h) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+      const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
+      x.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('이미지를 변환하지 못했어요.')), 'image/jpeg', 0.86);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없어요. jpg, png, webp 파일을 골라주세요.')); };
+    img.src = url;
+  });
+}
+async function changeThumb(f) {
+  if (!f || !isOwner()) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { toast('썸네일은 jpg, png, webp 이미지만 가능해요.'); return; }
+  if (f.size > 10 * 1024 * 1024) { toast('이미지는 10MB 이하로 골라주세요.'); return; }
+  const btn = $('thumbBtn'); btn.disabled = true; toast('썸네일 올리는 중...');
+  try {
+    const blob = await imageToJpeg(f, 1280, 720);
+    const path = 't/' + crypto.randomUUID() + '.jpg';
+    let r = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (r.error) throw r.error;
+    const up = await sb.from('videos').update({ thumb_path: path }).eq('id', video.id).select();
+    if (up.error) throw up.error;
+    if (!up.data || up.data.length === 0) throw new Error('수정 권한이 없어요. (policy)');
+    const old = video.thumb_path;
+    video.thumb_path = path;
+    $('vid').poster = pub(path);
+    if (old) sb.storage.from(BUCKET).remove([old]).catch(() => {});
+    toast('썸네일을 바꿨어요!');
+  } catch (e) {
+    const m = (e && e.message) || String(e);
+    toast(/policy|permission|row-level|column/i.test(m) ? '썸네일 변경 설정(SQL)이 아직 안 돼 있어요. 안내대로 SQL을 실행해주세요.' : '실패했어요: ' + m);
+  }
+  btn.disabled = false;
 }
 
 /* ---------- 영상 삭제 (올린 사람만) ---------- */
@@ -410,9 +458,8 @@ function renderUser() {
   const box = $('userArea');
   if (user) {
     const name = displayName(user);
-    const bg = (avatarHtml(name).match(/background:([^"]+)"/) || [,'#7b6ef6'])[1];
-    box.innerHTML = '<button class="me avatar" style="background:' + bg + '" onclick="toggleMenu(event)" aria-label="내 계정">' + esc(Array.from(name)[0]) + '</button>' +
-      '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+    box.innerHTML = '<button class="me avatar" style="background:' + avatarColor(name) + '" onclick="toggleMenu(event)" aria-label="내 계정">' + avatarInner(name, user.id) + '</button>' +
+      '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name, '', user.id) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
       '<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M20 3v18H8v-1h11V4H8V3h12zm-8.9 12.1l.7.7 4.4-4.4L11.8 7l-.7.7 3.1 3.1H3v1h11.3l-3.2 3.3z"/></svg>로그아웃</button></div>';
   } else {
     box.innerHTML = '<button class="hpill signin" onclick="openAuth(\'login\')">로그인</button>';
@@ -420,11 +467,27 @@ function renderUser() {
 }
 function toggleMenu(e) { if (e) e.stopPropagation(); const m = $('userMenu'); if (m) m.classList.toggle('on'); }
 document.addEventListener('click', e => { const m = $('userMenu'); if (m && m.classList.contains('on') && !m.contains(e.target)) m.classList.remove('on'); });
-function avatarHtml(name, cls) {
+let prof = {};
+function avatarColor(name) {
   const n = String(name || '익명').trim() || '익명';
   let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  const colors = ['#e5484d', '#e5793a', '#c9a227', '#2f9e6f', '#2b8fbf', '#5b6ee6', '#8e5bd9', '#c94f9b'];
-  return '<span class="avatar ' + (cls || '') + '" style="background:' + colors[h % colors.length] + '">' + esc(Array.from(n)[0]) + '</span>';
+  return ['#e5484d', '#e5793a', '#c9a227', '#2f9e6f', '#2b8fbf', '#5b6ee6', '#8e5bd9', '#c94f9b'][h % 8];
+}
+function avatarInner(name, uid) {
+  const n = String(name || '익명').trim() || '익명';
+  let h = esc(Array.from(n)[0]);
+  if (uid && prof[uid]) h += '<img src="' + esc(sb.storage.from('avatars').getPublicUrl(uid + '.jpg').data.publicUrl + '?v=' + prof[uid]) + '" alt="" onerror="this.remove()"/>';
+  return h;
+}
+function avatarHtml(name, cls, uid) {
+  return '<span class="avatar ' + (cls || '') + '" style="background:' + avatarColor(name) + '">' + avatarInner(name, uid) + '</span>';
+}
+async function loadProfiles() {
+  const { data, error } = await sb.from('profiles').select('user_id,avatar_v').gt('avatar_v', 0);
+  if (error || !data) return;
+  prof = {}; data.forEach(r => { prof[r.user_id] = Number(r.avatar_v); });
+  renderUser();
+  if (video) { const el = document.querySelector('.vmeta .avatar'); if (el) el.outerHTML = avatarHtml(video.uploader_name, '', video.user_id); }
 }
 function fmtCount(n) {
   n = Number(n) || 0;
@@ -500,6 +563,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth();
   const { data } = await sb.auth.getSession();
   user = data.session ? data.session.user : null;
   renderUser();
+  loadProfiles();
   await loadVideo();
 })();
 </script>
