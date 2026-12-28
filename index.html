@@ -2,1654 +2,755 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>jojoa</title>
-<link rel="icon" href="data:,"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>jojoa 동영상</title>
+<meta name="description" content="jojoa 동영상 - 영상을 올리고, 보고, 좋아요와 댓글을 남겨보세요."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
-<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --bg: #0a0a0f;
-    --bg2: #111118;
-    --bg3: #16161f;
-    --border: rgba(255,255,255,0.07);
-    --border2: rgba(255,255,255,0.13);
-    --text: #f0f0f5;
-    --text2: #8888a0;
-    --text3: #55556a;
-    --accent: #7b6ef6;
-    --accent2: #a78bfa;
-    --accent3: #34d399;
-    --red: #f87171;
-    --amber: #fbbf24;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: 'DM Sans', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.4;
-  }
-  .orb {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(120px);
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.18;
-  }
-  .orb1 { width: 600px; height: 600px; background: var(--accent); top: -200px; left: -100px; }
-  .orb2 { width: 400px; height: 400px; background: var(--accent3); bottom: -100px; right: -80px; }
-  nav {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 2.5rem;
-    height: 58px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(10,10,15,0.75);
-    backdrop-filter: blur(14px);
-  }
-  .nav-logo {
-    font-family: 'DM Serif Display', serif;
-    font-size: 22px;
-    letter-spacing: -0.5px;
-    color: var(--text);
-    text-decoration: none;
-  }
-  .nav-logo span { color: var(--accent2); }
-  .nav-links { display: flex; gap: 2rem; align-items: center; }
-  .nav-links a {
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--text2);
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  .nav-links a:hover { color: var(--text); }
-  .auth-btn {
-    background: var(--accent);
-    color: white;
-    border: none;
-    padding: 6px 18px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .auth-btn:hover { background: var(--accent2); }
-  #home {
-    position: relative;
-    z-index: 1;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 5rem 1.5rem 3rem;
-  }
-  .hero-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: clamp(52px, 12vw, 108px);
-    letter-spacing: -2px;
-    line-height: 0.95;
-    margin-bottom: 1.2rem;
-  }
-  .hero-title em { color: var(--accent2); font-style: italic; }
-  .hero-sub {
-    font-size: 15px;
-    font-weight: 300;
-    color: var(--text2);
-    text-align: center;
-    max-width: 560px;
-    line-height: 1.7;
-    margin-bottom: 2rem;
-  }
-  .search-wrap {
-    width: 100%;
-    max-width: 760px;
-  }
-  .search-box {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: rgba(22,22,31,0.9);
-    border: 1px solid var(--border2);
-    border-radius: 18px;
-    padding: 0.9rem 1rem;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-  }
-  .search-icon {
-    width: 20px;
-    height: 20px;
-    color: var(--text3);
-    flex-shrink: 0;
-  }
-  .search-box input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--text);
-    font-size: 16px;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .search-box input::placeholder { color: var(--text3); }
-  .search-box button {
-    background: var(--accent);
-    border: none;
-    color: white;
-    padding: 10px 16px;
-    border-radius: 12px;
-    font-family: 'DM Sans', sans-serif;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .search-box button:hover { background: var(--accent2); }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-    margin-top: 1rem;
-    justify-content: center;
-  }
-  .chip {
-    padding: 0.5rem 0.9rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: rgba(255,255,255,0.03);
-    color: var(--text2);
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .chip:hover {
-    border-color: var(--accent2);
-    color: var(--text);
-  }
-  .shortcuts {
-    margin-top: 2rem;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
-    max-width: 860px;
-  }
-  .shortcut-item {
-    text-decoration: none;
-    color: var(--text2);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-  }
-  .shortcut-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-    border: 1px solid var(--border2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    transition: transform 0.2s;
-  }
-  .shortcut-item:hover .shortcut-icon { transform: translateY(-2px); }
-  .shortcut-label { font-size: 12px; }
-  .manage-shortcut-btn {
-    background: transparent;
-    border: 1px dashed var(--border2);
-    color: var(--text2);
-    padding: 0.8rem 1rem;
-    border-radius: 14px;
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .section-divider {
-    position: relative;
-    z-index: 1;
-    height: 1px;
-    background: var(--border);
-    margin: 0 2.5rem;
-  }
-  #results-section {
-    position: relative;
-    z-index: 1;
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 2rem 2rem 4rem;
-    display: none;
-  }
-  .results-meta {
-    font-size: 12px;
-    color: var(--text3);
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .results-meta b { color: var(--text2); font-weight: 500; }
-  .rcard {
-    padding: 1.2rem 0;
-    border-bottom: 1px solid var(--border);
-    animation: fadeUp 0.4s both;
-  }
-  .rcard:last-child { border-bottom: none; }
-  .rurl {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11px;
-    color: var(--accent3);
-    margin-bottom: 4px;
-    opacity: 0.8;
-  }
-  .fav {
-    width: 14px; height: 14px;
-    border-radius: 3px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 8px;
-    font-weight: 700;
-    color: #fff;
-    flex-shrink: 0;
-  }
-  .rtitle {
-    display: block;
-    font-family: 'DM Serif Display', serif;
-    font-size: 18px;
-    font-weight: 400;
-    color: var(--text);
-    text-decoration: none;
-    margin-bottom: 5px;
-    line-height: 1.3;
-    transition: color 0.15s;
-  }
-  .rtitle:hover { color: var(--accent2); }
-  .rdesc {
-    font-size: 13px;
-    font-weight: 300;
-    color: var(--text2);
-    line-height: 1.65;
-  }
-  #msg {
-    text-align: center;
-    padding: 3rem 0;
-    font-size: 14px;
-    color: var(--text3);
-    display: none;
-  }
-  #features {
-    position: relative;
-    z-index: 1;
-    padding: 4rem 1.5rem 5rem;
-    max-width: 900px;
-    margin: 0 auto;
-    text-align: center;
-  }
-  .section-label {
-    font-size: 11px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--accent2);
-    margin-bottom: 1rem;
-  }
-  .section-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: clamp(32px, 5vw, 52px);
-    letter-spacing: -1px;
-    color: var(--text);
-    margin-bottom: 1rem;
-  }
-  .section-sub {
-    font-size: 15px;
-    font-weight: 300;
-    color: var(--text2);
-    max-width: 560px;
-    margin: 0 auto 2.5rem;
-    line-height: 1.7;
-  }
-  .feature-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    overflow: hidden;
-  }
-  .feature-card {
-    background: var(--bg2);
-    padding: 1.6rem 1.4rem;
-    text-align: left;
-    transition: background 0.2s;
-  }
-  .feature-card:hover { background: var(--bg3); }
-  .feature-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1.2rem;
-    font-size: 16px;
-  }
-  .feature-card h3 {
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--text);
-    margin-bottom: 0.5rem;
-  }
-  .feature-card p {
-    font-size: 13px;
-    font-weight: 300;
-    color: var(--text2);
-    line-height: 1.65;
-  }
-  footer {
-    position: relative;
-    z-index: 1;
-    border-top: 1px solid var(--border);
-    padding: 2rem 2.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  footer .fl {
-    font-family: 'DM Serif Display', serif;
-    font-size: 16px;
-    color: var(--text2);
-  }
-  footer .fl span { color: var(--accent2); }
-  footer p {
-    font-size: 12px;
-    color: var(--text3);
-  }
-  .shortcut-modal,
-  .auth-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-    z-index: 300;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(4px);
-    padding: 1rem;
-  }
-  .shortcut-content,
-  .auth-content {
-    background: var(--bg2);
-    border: 1px solid var(--border2);
-    border-radius: 16px;
-    width: 100%;
-    max-width: 720px;
-    padding: 2rem;
-    position: relative;
-    max-height: 90vh;
-    overflow: auto;
-  }
-  .auth-content { max-width: 420px; }
-  .modal-close,
-  .auth-close {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    background: none;
-    border: none;
-    color: var(--text3);
-    font-size: 24px;
-    cursor: pointer;
-  }
-  .auth-header { text-align: center; margin-bottom: 2rem; }
-  .auth-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 28px;
-    color: var(--text);
-    margin-bottom: 0.5rem;
-  }
-  .auth-subtitle { font-size: 13px; color: var(--text3); }
-  .auth-tabs {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 2rem;
-    background: var(--bg3);
-    padding: 4px;
-    border-radius: 10px;
-  }
-  .auth-tab {
-    flex: 1;
-    padding: 10px;
-    background: none;
-    border: none;
-    color: var(--text3);
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    border-radius: 8px;
-    transition: all 0.2s;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .auth-tab.active {
-    background: var(--accent);
-    color: white;
-  }
-  .auth-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .auth-input {
-    width: 100%;
-    background: var(--bg3);
-    border: 1px solid var(--border2);
-    border-radius: 10px;
-    padding: 12px 16px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 14px;
-    color: var(--text);
-  }
-  .auth-submit,
-  .save-shortcut-btn {
-    background: var(--accent);
-    color: white;
-    border: none;
-    padding: 14px;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .auth-divider {
-    text-align: center;
-    color: var(--text3);
-    font-size: 12px;
-    margin: 1.5rem 0;
-    position: relative;
-  }
-  .auth-divider::before,
-  .auth-divider::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    width: 40%;
-    height: 1px;
-    background: var(--border);
-  }
-  .auth-divider::before { left: 0; }
-  .auth-divider::after { right: 0; }
-  .google-btn {
-    width: 100%;
-    background: white;
-    color: #333;
-    border: 1px solid #ddd;
-    padding: 12px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .shortcut-form {
-    display: grid;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-  }
-  .shortcut-input {
-    width: 100%;
-    background: var(--bg3);
-    border: 1px solid var(--border2);
-    border-radius: 10px;
-    padding: 12px 16px;
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-  }
-  .selector-row,
-  .color-row,
-  .suggested-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-  .icon-option,
-  .color-option,
-  .suggested-item {
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: var(--bg3);
-    border-radius: 10px;
-    transition: all 0.2s;
-  }
-  .icon-option {
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-  }
-  .color-option {
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-  }
-  .icon-option.selected,
-  .color-option.selected {
-    outline: 2px solid var(--accent2);
-    border-color: var(--accent2);
-  }
-  .suggested-item {
-    padding: 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .shortcut-item-edit {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.9rem;
-    background: var(--bg3);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    margin-bottom: 0.5rem;
-  }
-  .edit-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    flex-shrink: 0;
-  }
-  .edit-info { flex: 1; }
-  .edit-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
-  .edit-url { font-size: 11px; color: var(--text3); }
-  .edit-actions { display: flex; gap: 8px; }
-  .icon-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    color: var(--text3);
-    cursor: pointer;
-  }
-  .icon-btn.delete:hover { color: var(--red); border-color: var(--red); }
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(18px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .loading-dots::after {
-    content: '';
-    animation: dots 1.2s infinite;
-  }
-  @keyframes dots {
-    0% { content: '.'; }
-    33% { content: '..'; }
-    66% { content: '...'; }
-  }
-  .video-banner {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    width: 100%;
-    max-width: 560px;
-    margin: 2rem auto 0;
-    padding: 1rem 1.2rem;
-    border-radius: 18px;
-    text-decoration: none;
-    color: var(--text);
-    background: linear-gradient(135deg, rgba(123,110,246,0.22), rgba(52,211,153,0.12));
-    border: 1px solid rgba(167,139,250,0.45);
-    box-shadow: 0 0 36px rgba(123,110,246,0.22);
-    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  }
-  .video-banner:hover {
-    transform: translateY(-3px);
-    border-color: var(--accent2);
-    box-shadow: 0 8px 44px rgba(123,110,246,0.4);
-  }
-  .vb-play {
-    width: 48px; height: 48px;
-    border-radius: 50%;
-    background: var(--accent);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; padding-left: 3px;
-    flex-shrink: 0;
-  }
-  .vb-text { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; }
-  .vb-text b { font-family: 'DM Serif Display', serif; font-size: 19px; font-weight: 400; }
-  .vb-text small { font-size: 12px; color: var(--text2); }
-  .vb-go { font-size: 13px; font-weight: 500; color: var(--accent2); white-space: nowrap; }
-  .latest { width: 100%; max-width: 860px; margin: 1.8rem auto 0; }
-  .latest-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 0.8rem;
-    font-size: 13px;
-    color: var(--text2);
-  }
-  .latest-head a { color: var(--accent2); text-decoration: none; font-size: 12px; }
-  .latest-head a:hover { text-decoration: underline; }
-  .latest-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
-  .lv { display: block; text-decoration: none; color: var(--text); min-width: 0; }
-  .lv-thumb {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    border-radius: 12px;
-    overflow: hidden;
-    background: linear-gradient(135deg, #1c1b3a, #0f2a24);
-    border: 1px solid var(--border);
-  }
-  .lv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; }
-  .lv:hover .lv-thumb img { transform: scale(1.05); }
-  .lv-dur {
-    position: absolute; right: 6px; bottom: 6px;
-    background: rgba(0,0,0,0.75);
-    padding: 1px 6px; border-radius: 5px;
-    font-size: 10px; font-weight: 500;
-  }
-  .lv b {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: 13px; font-weight: 500;
-    margin-top: 0.5rem; line-height: 1.35;
-  }
-  .lv small { display: block; font-size: 11px; color: var(--text3); margin-top: 2px; }
-  .nav-links a.nav-video {
-    color: #fff;
-    background: var(--accent);
-    padding: 5px 14px;
-    border-radius: 20px;
-    font-weight: 500;
-  }
-  .nav-links a.nav-video:hover { background: var(--accent2); color: #fff; }
-  @media (max-width: 860px) {
-    .nav-links { gap: 0.9rem; }
-    .feature-card { padding: 1.3rem 1.1rem; }
-    .feature-card p { font-size: 12px; }
-    nav { padding: 0 1rem; }
-    .nav-links a:nth-child(-n+2) { display: none; }
-    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
-  }
-  @media (max-width: 600px) {
-    .vb-go { display: none; }
-    .video-banner { padding: 0.9rem 1rem; }
-    .latest-row {
-      grid-template-columns: none;
-      grid-auto-flow: column;
-      grid-auto-columns: 46%;
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
-      padding-bottom: 0.4rem;
-    }
-    .lv { scroll-snap-align: start; }
-    .feature-grid { grid-template-columns: 1fr; }
-    #features { padding: 3rem 1rem 4rem; }
-    .section-divider { margin: 0 1rem; }
-    #results-section { padding: 1.5rem 1rem 3rem; }
-    .search-box { padding: 0.7rem 0.8rem; }
-    .shortcuts { gap: 0.8rem; }
-  }
+    --font:"Roboto","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;
+    --bg:#0f0f0f; --bg2:#181818; --bg3:#272727; --hover:#3f3f3f;
+    --border:rgba(255,255,255,0.1); --border2:rgba(255,255,255,0.2);
+    --text:#f1f1f1; --text2:#aaaaaa; --text3:#717171;
+    --accent:#7b6ef6; --accent2:#a78bfa; --green:#34d399; --red:#f87171;
+    --top:56px; --side:240px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:auto;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.4;}
+  button{font-family:inherit;color:inherit;}
+  a{color:inherit;}
+
+  /* ---------- 상단 바 ---------- */
+  header{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--bg);}
+  .h-left{display:flex;align-items:center;gap:16px;min-width:0;}
+  .h-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .icon-btn{width:40px;height:40px;border-radius:50%;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+  .icon-btn:hover{background:var(--bg3);}
+  .icon-btn svg{width:24px;height:24px;fill:currentColor;}
+  .logo{display:flex;align-items:center;gap:4px;text-decoration:none;color:var(--text);letter-spacing:-0.5px;padding-right:8px;}
+  .logo-mark{width:30px;height:21px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;}
+  .logo-mark svg{width:10px;height:10px;fill:#fff;margin-left:1px;}
+  .logo b{font-size:20px;font-weight:700;margin-left:2px;}
+  .logo small{font-size:10px;color:var(--text2);align-self:flex-start;margin:7px 0 0 2px;letter-spacing:0;font-weight:500;}
+
+  .tsearch{flex:0 1 640px;display:flex;min-width:0;}
+  .tsearch .box{flex:1;min-width:0;display:flex;align-items:center;height:40px;border:1px solid var(--border2);border-right:none;border-radius:40px 0 0 40px;padding:0 4px 0 16px;background:var(--bg);}
+  .tsearch .box:focus-within{border-color:var(--accent2);}
+  .tsearch input{flex:1;min-width:0;height:100%;background:none;border:none;outline:none;color:var(--text);font:inherit;font-size:16px;}
+  .tsearch input::placeholder{color:var(--text3);}
+  .tsearch input[type=search]{-webkit-appearance:none;appearance:none;}
+  .tsearch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
+  .tsearch .clear{width:32px;height:32px;border:none;background:none;border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;}
+  .tsearch .clear.on{display:flex;}
+  .tsearch .clear:hover{background:var(--bg3);}
+  .tsearch .clear svg{width:20px;height:20px;fill:currentColor;}
+  .tsearch .go{width:64px;height:40px;border:1px solid var(--border2);border-radius:0 40px 40px 0;background:var(--bg3);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .tsearch .go:hover{background:var(--hover);}
+  .tsearch .go svg{width:24px;height:24px;fill:currentColor;}
+
+  .pill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:18px;border:none;background:var(--bg3);color:var(--text);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none;}
+  .pill:hover{background:var(--hover);}
+  .pill svg{width:22px;height:22px;fill:currentColor;margin-left:-4px;}
+  .pill.signin{background:transparent;border:1px solid var(--border2);color:var(--accent2);padding:0 15px;}
+  .pill.signin:hover{background:rgba(167,139,250,.14);}
+  .pill.signin svg{width:24px;height:24px;margin-left:-4px;}
+
+  .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;flex-shrink:0;user-select:none;text-transform:uppercase;}
+  .me{width:32px;height:32px;font-size:15px;border:none;cursor:pointer;}
+  #userArea{position:relative;display:flex;align-items:center;}
+  .menu{position:absolute;right:0;top:44px;width:280px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.6);padding:8px 0;display:none;z-index:80;}
+  .menu.on{display:block;}
+  .menu .who{display:flex;align-items:center;gap:14px;padding:12px 16px 14px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+  .menu .who .avatar{width:40px;height:40px;font-size:18px;}
+  .menu .who div{min-width:0;}
+  .menu .who b{display:block;font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .menu .who span{display:block;color:var(--text2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .menu button{width:100%;display:flex;align-items:center;gap:16px;padding:0 16px;height:40px;background:none;border:none;font:inherit;font-size:14px;cursor:pointer;text-align:left;}
+  .menu button:hover{background:var(--bg3);}
+  .menu button svg{width:24px;height:24px;fill:currentColor;}
+
+  /* ---------- 왼쪽 메뉴 ---------- */
+  aside{position:fixed;top:var(--top);left:0;bottom:0;width:var(--side);overflow-y:auto;padding:12px;background:var(--bg);z-index:55;transition:transform .2s;scrollbar-width:thin;scrollbar-color:transparent transparent;}
+  aside:hover{scrollbar-color:#555 transparent;}
+  body.side-off aside{transform:translateX(-100%);}
+  .nav-item{display:flex;align-items:center;gap:24px;width:100%;height:40px;padding:0 12px;border-radius:10px;border:none;background:none;font:inherit;font-size:14px;cursor:pointer;text-align:left;}
+  .nav-item:hover{background:var(--bg3);}
+  .nav-item.on{background:var(--bg3);font-weight:500;}
+  .nav-item svg{width:24px;height:24px;fill:currentColor;flex-shrink:0;}
+  .nav-sep{height:1px;background:var(--border);margin:12px 0;}
+  .nav-title{font-size:16px;font-weight:500;padding:6px 12px 8px;}
+  .login-box{padding:6px 12px 4px;font-size:14px;color:var(--text);line-height:1.6;}
+  .login-box .pill{margin-top:12px;}
+  .side-foot{padding:6px 12px;font-size:12px;color:var(--text3);line-height:1.8;}
+  .scrim{position:fixed;inset:0;top:var(--top);background:rgba(0,0,0,.6);z-index:54;display:none;}
+
+  /* ---------- 본문 ---------- */
+  main{margin-left:var(--side);padding-top:var(--top);transition:margin .2s;}
+  body.side-off main{margin-left:0;}
+  .chips{position:sticky;top:var(--top);z-index:40;background:var(--bg);padding:12px 24px;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;height:32px;padding:0 12px;border-radius:8px;border:none;background:var(--bg3);color:var(--text);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;}
+  .chip:hover{background:var(--hover);}
+  .chip.on{background:var(--text);color:#0f0f0f;}
+  .content{padding:8px 24px 64px;}
+  .result-head{display:flex;align-items:center;gap:12px;padding:6px 0 14px;font-size:16px;font-weight:500;flex-wrap:wrap;}
+  .result-head span{color:var(--text2);font-size:14px;font-weight:400;}
+  .result-head button{background:none;border:none;color:var(--accent2);font:inherit;font-size:14px;cursor:pointer;}
+  .result-head button:hover{text-decoration:underline;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:40px 16px;}
+  .card{display:block;color:inherit;text-decoration:none;cursor:pointer;min-width:0;}
+  .thumb{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg3);}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:border-radius .2s;}
+  .card:hover .thumb{border-radius:0;}
+  .thumb{transition:border-radius .2s;}
+  .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);padding:1px 4px;border-radius:4px;font-size:12px;font-weight:500;line-height:1.6;}
+  .info{display:flex;gap:12px;margin-top:12px;}
+  .info .avatar{width:36px;height:36px;font-size:16px;margin-top:2px;}
+  .meta{min-width:0;}
+  .meta h3{font-size:16px;font-weight:500;line-height:22px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;}
+  .meta p{font-size:14px;color:var(--text2);line-height:20px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .meta p + p{margin-top:0;}
+
+  .skel .thumb{animation:pulse 1.2s ease-in-out infinite;}
+  .skel .avatar{background:var(--bg3);animation:pulse 1.2s ease-in-out infinite;}
+  .skel .l1,.skel .l2{height:14px;border-radius:7px;background:var(--bg3);animation:pulse 1.2s ease-in-out infinite;margin-top:6px;}
+  .skel .l1{width:90%;height:16px;}.skel .l2{width:55%;}
+  @keyframes pulse{50%{opacity:.5;}}
+
+  .empty{grid-column:1/-1;text-align:center;padding:96px 16px;color:var(--text2);}
+  .empty svg{width:64px;height:64px;fill:var(--text3);margin-bottom:16px;}
+  .empty .big{font-size:20px;color:var(--text);font-weight:500;margin-bottom:8px;}
+  .empty .pill{margin-top:20px;background:var(--accent);color:#fff;}
+  .empty .pill:hover{background:var(--accent2);}
+  .error-box{grid-column:1/-1;text-align:center;padding:64px 16px;color:var(--red);font-size:14px;line-height:1.8;}
+
+  /* ---------- 공용 (버튼·창) ---------- */
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:18px;height:36px;padding:0 18px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap;}
+  .btn:hover{background:var(--accent2);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--text);}
+  .btn.ghost:hover{background:var(--bg3);}
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;}
+  .overlay.on{display:flex;}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;padding:24px;max-height:92vh;overflow-y:auto;}
+  .modal h2{font-weight:500;font-size:20px;margin-bottom:16px;}
+  label{display:block;font-size:13px;color:var(--text2);margin:16px 0 6px;}
+  input[type=text],input[type=email],input[type=password],textarea{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;color:var(--text);font:inherit;font-size:14px;outline:none;}
+  input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,textarea:focus{border-color:var(--accent2);}
+  textarea{resize:vertical;min-height:80px;}
+  .drop{border:1.5px dashed var(--border2);border-radius:12px;padding:24px;text-align:center;color:var(--text2);font-size:14px;cursor:pointer;transition:all .2s;}
+  .drop:hover,.drop.over{border-color:var(--accent2);color:var(--text);background:rgba(123,110,246,.08);}
+  .drop b{color:var(--accent2);font-weight:500;}
+  .hint{font-size:12px;color:var(--text3);margin-top:8px;}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:24px;}
+  .msg{font-size:13px;color:var(--red);margin-top:12px;min-height:1em;line-height:1.6;}
+  .msg.ok{color:var(--green);}
+  .tabs{display:flex;gap:4px;margin-bottom:16px;background:var(--bg);border-radius:10px;padding:4px;}
+  .tab{flex:1;text-align:center;padding:8px;border-radius:8px;font-size:14px;color:var(--text2);cursor:pointer;}
+  .tab.on{background:var(--accent);color:#fff;font-weight:500;}
+  .note{font-size:13px;color:var(--accent2);background:rgba(123,110,246,.12);border-radius:8px;padding:10px 14px;margin-bottom:16px;line-height:1.6;}
+  .status{display:none;align-items:center;gap:10px;font-size:13px;color:var(--text2);margin-top:16px;}
+  .status.on{display:flex;}
+  .spin{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- 반응형 ---------- */
+  @media(max-width:1100px){.tsearch{flex-basis:420px;}}
+  @media(max-width:900px){
+    aside{transform:translateX(-100%);box-shadow:none;}
+    body.side-open aside{transform:none;box-shadow:4px 0 30px rgba(0,0,0,.6);}
+    body.side-open .scrim{display:block;}
+    main,body.side-off main{margin-left:0;}
+    body.side-off aside{transform:translateX(-100%);}
+    body.side-off.side-open aside{transform:none;}
+  }
+  @media(max-width:700px){
+    header{padding:0 8px;gap:4px;}
+    .h-left{gap:0;}
+    .logo small{display:none;}
+    .logo b{font-size:18px;}
+    .tsearch{flex:1;}
+    .tsearch .go{width:44px;}
+    .tsearch .box{padding-left:12px;}
+    .pill .t{display:none;}
+    .pill{padding:0 8px;}
+    .pill svg{margin:0;}
+    .pill.signin .t{display:inline;}
+    .pill.signin{padding:0 10px;font-size:13px;}
+    .pill.signin svg{display:none;}
+    .chips{padding:8px 12px;gap:8px;}
+    .content{padding:4px 0 48px;}
+    .result-head{padding:6px 12px 12px;}
+    .grid{grid-template-columns:1fr;gap:24px;}
+    .thumb{border-radius:0;}
+    .card:hover .thumb{border-radius:0;}
+    .info{padding:0 12px;}
+    .menu{position:fixed;right:8px;top:52px;width:calc(100vw - 16px);max-width:320px;}
+  }
+  @media(max-width:420px){.hide-xs{display:none!important;}}
 </style>
 </head>
 <body>
-<div class="orb orb1"></div>
-<div class="orb orb2"></div>
-<nav>
-  <a class="nav-logo" href="#home">jo<span>jo</span>a</a>
-  <div class="nav-links">
-    <a href="#home">홈</a>
-    <a href="#features">소개</a>
-    <a href="video.html" class="nav-video">🎬 영상</a>
-    <a href="jojoa_관리자페이지.html" target="_blank" style="color:var(--accent3);">🔧 관리자</a>
-    <button id="authBtn" class="auth-btn" onclick="showAuthModal()">로그인</button>
+
+<header>
+  <div class="h-left">
+    <button class="icon-btn" onclick="toggleSide()" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M21 6H3V5h18v1zm0 5H3v1h18v-1zm0 6H3v1h18v-1z"/></svg></button>
+    <a class="logo" href="index.html" onclick="goHome(event)" aria-label="jojoa 동영상 홈">
+      <span class="logo-mark"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z"/></svg></span>
+      <b>jojoa</b><small>동영상</small>
+    </a>
   </div>
-</nav>
-<section id="home">
-  <h1 class="hero-title">jo<em>jo</em>a</h1>
-  <p class="hero-sub">빠르고 정확하게. 세상 모든 정보를 한 곳에서 검색하세요.</p>
-  <div class="search-wrap">
-    <div class="search-box">
-      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
-      </svg>
-      <input id="q" type="text" placeholder="무엇이든 검색해보세요..." autocomplete="off" onkeydown="if(event.key==='Enter')doSearch()"/>
-      <button id="btn" onclick="doSearch()">검색</button>
+
+  <form class="tsearch" id="searchForm" role="search" onsubmit="event.preventDefault();doSearch();">
+    <div class="box">
+      <input id="search" name="video-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="검색" aria-label="영상 검색" oninput="onSearchInput()"/>
+      <button type="button" class="clear" id="clearBtn" onclick="clearSearch(true)" aria-label="검색어 지우기"><svg viewBox="0 0 24 24"><path d="M12.7 12l6.6 6.6-.7.7-6.6-6.6-6.6 6.6-.7-.7 6.6-6.6-6.6-6.6.7-.7 6.6 6.6 6.6-6.6.7.7-6.6 6.6z"/></svg></button>
     </div>
-    <div class="chips">
-      <span class="chip" onclick="setQ('오늘 날씨')">오늘 날씨</span>
-      <span class="chip" onclick="setQ('부산 맛집')">부산 맛집</span>
-      <span class="chip" onclick="setQ('최신 뉴스')">최신 뉴스</span>
-      <span class="chip" onclick="setQ('파이썬 튜토리얼')">파이썬 튜토리얼</span>
-      <span class="chip" onclick="setQ('주식 시황')">주식 시황</span>
-    </div>
+    <button type="submit" class="go" aria-label="검색"><svg viewBox="0 0 24 24"><path d="M20.87 20.17l-5.59-5.59A6.96 6.96 0 0017 10c0-3.87-3.13-7-7-7s-7 3.13-7 7 3.13 7 7 7c1.71 0 3.28-.62 4.5-1.65l5.59 5.59.78-.77zM10 16c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg></button>
+  </form>
+
+  <div class="h-right">
+    <button class="pill" onclick="openUpload()" aria-label="영상 업로드"><svg viewBox="0 0 24 24"><path d="M20 12h-8v8h-1v-8H3v-1h8V3h1v8h8v1z"/></svg><span class="t">업로드</span></button>
+    <span id="userArea"></span>
   </div>
-  <a class="video-banner" href="video.html">
-    <span class="vb-play">▶</span>
-    <span class="vb-text"><b>jojoa video</b><small>영상을 올리고, 함께 보세요</small></span>
-    <span class="vb-go">영상 보러가기 →</span>
-  </a>
-  <div class="latest" id="latest" style="display:none">
-    <div class="latest-head"><span>최신 영상</span><a href="video.html">전체 보기 →</a></div>
-    <div class="latest-row" id="latestRow"></div>
-  </div>
-  <div class="shortcuts" id="shortcuts"></div>
-  <button class="manage-shortcut-btn" onclick="manageShortcuts()">단축키 관리</button>
-</section>
-<div class="section-divider"></div>
-<section id="results-section">
-  <div id="meta" class="results-meta"></div>
-  <div id="list"></div>
-  <div id="msg"></div>
-</section>
-<section id="features">
-  <div class="section-label">about</div>
-  <h2 class="section-title">심플한 시작 페이지</h2>
-  <p class="section-sub">검색하고, 자주 가는 사이트는 단축키로 바로 이동하세요.</p>
-  <div class="feature-grid">
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(123,110,246,0.14);">🔎</div>
-      <h3>웹 검색</h3>
-      <p>키워드 하나로 웹 전체를 빠르게 검색합니다.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(52,211,153,0.14);">⚡</div>
-      <h3>빠른 접근</h3>
-      <p>자주 가는 사이트를 첫 화면에 등록해두세요.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(251,191,36,0.14);">☁️</div>
-      <h3>로그인 연동</h3>
-      <p>로그인하면 단축키가 어디서든 똑같이 보여요.</p>
+</header>
+
+<div class="scrim" onclick="closeSide()"></div>
+
+<aside id="side">
+  <button class="nav-item" data-nav="home" onclick="go('all','latest')"><svg viewBox="0 0 24 24"><path d="M4 21V10.08l8-6.96 8 6.96V21h-6v-6h-4v6H4z"/></svg>홈</button>
+  <button class="nav-item" data-nav="popular" onclick="go('all','popular')"><svg viewBox="0 0 24 24"><path d="M17.5 13.5c0 2.8-2.2 5-5 5s-5-2.2-5-5c0-1.7.8-2.8 1.7-3.9.8-1 1.3-1.6 1.3-3.1 2.9 1.2 4.4 3.6 4.4 5.5 1.1-.6 1.6-1.6 1.6-2.7 1.9 1.2 3 3.2 3 5.2zM12 22c-4.4 0-8-3.6-8-8 0-3.5 2.2-6 4-8l1.5 1.5C8.7 8.7 7 10.8 7 13.5c0 2.8 2.2 5 5 5z" style="display:none"/><path d="M12 2s-1 3.5-3.2 6C6.8 10.3 6 12 6 14a6 6 0 0012 0c0-2.2-1-4-2.3-5.4-.2 1-.7 1.9-1.6 2.4.2-3-1.1-6.4-2.1-9zm0 18a3.6 3.6 0 01-3.6-3.6c0-1.5.8-2.5 1.7-3.6.5-.6 1-1.2 1.4-2 .4.9 1 1.5 1.6 2.2.9 1 1.6 2 1.6 3.4A3.6 3.6 0 0112 20z"/></svg>인기 영상</button>
+  <button class="nav-item" data-nav="today" onclick="go('all','today')"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg>오늘 올라온 영상</button>
+  <button class="nav-item" data-nav="likes" onclick="go('all','likes')"><svg viewBox="0 0 24 24"><path d="M18.77 11h-4.23l1.52-4.94C16.38 5.03 15.54 4 14.38 4c-.58 0-1.14.24-1.52.65L7 11H3v10h4h1h9.43c1.06 0 1.98-.67 2.19-1.61l1.34-6c.27-1.21-.69-2.39-1.19-2.39zM7 20H4v-8h3v8zm12.98-6.83l-1.34 6c-.1.48-.6.83-1.21.83H8v-8.61l5.6-6.06c.19-.21.48-.33.78-.33.26 0 .5.11.63.3.07.1.15.26.09.47l-1.52 4.94-.4 1.29h5.4c.35 0 .72.46.6.97z"/></svg>좋아요 많은 영상</button>
+
+  <div class="nav-sep"></div>
+  <div class="nav-title">내 활동</div>
+  <button class="nav-item" data-nav="mine" onclick="go('mine','latest')"><svg viewBox="0 0 24 24"><path d="M10 8l6 4-6 4V8zm11-5H3v18h18V3zm-1 17H4V4h16v16z" style="display:none"/><path d="M4 6h16v2H4zm2-4h12v2H6zm14 8H4a2 2 0 00-2 2v8a2 2 0 002 2h16a2 2 0 002-2v-8a2 2 0 00-2-2zm-10 9v-6l5 3-5 3z"/></svg>내 영상</button>
+  <button class="nav-item" data-nav="liked" onclick="go('liked','latest')"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>좋아요한 영상</button>
+
+  <div id="sideLogin">
+    <div class="nav-sep"></div>
+    <div class="login-box">로그인하면 영상 좋아요, 댓글, 업로드를 할 수 있어요.
+      <button class="pill signin" onclick="openAuth('login')"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a3 3 0 110 6 3 3 0 010-6zm0 14.2a7.2 7.2 0 01-6-3.2c0-2 4-3.1 6-3.1s6 1.1 6 3.1a7.2 7.2 0 01-6 3.2z"/></svg><span class="t">로그인</span></button>
     </div>
   </div>
-</section>
-<footer>
-  <div class="fl">jo<span>jo</span>a</div>
-  <p>검색과 단축키를 한 곳에서.</p>
-</footer>
-<div id="shortcutModal" class="shortcut-modal">
-  <div class="shortcut-content">
-    <button class="modal-close" onclick="closeShortcutModal()">×</button>
-    <h2 style="margin-bottom:1rem;">단축키 관리</h2>
-    <div class="shortcut-form">
-      <input id="shortcutName" class="shortcut-input" type="text" placeholder="이름"/>
-      <input id="shortcutUrl" class="shortcut-input" type="url" placeholder="https://example.com"/>
-      <div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:0.5rem;">아이콘</div>
-        <div class="selector-row">
-          <div class="icon-option selected" onclick="selectIcon('🏠', event)">🏠</div>
-          <div class="icon-option" onclick="selectIcon('💬', event)">💬</div>
-          <div class="icon-option" onclick="selectIcon('🎵', event)">🎵</div>
-          <div class="icon-option" onclick="selectIcon('📺', event)">📺</div>
-          <div class="icon-option" onclick="selectIcon('🛒', event)">🛒</div>
-          <div class="icon-option" onclick="selectIcon('⭐', event)">⭐</div>
-        </div>
-      </div>
-      <div>
-        <div style="font-size:13px;color:var(--text2);margin-bottom:0.5rem;">색상</div>
-        <div class="color-row">
-          <div class="color-option selected" style="background:#7b6ef6" onclick="selectColor('#7b6ef6', event)"></div>
-          <div class="color-option" style="background:#34d399" onclick="selectColor('#34d399', event)"></div>
-          <div class="color-option" style="background:#f87171" onclick="selectColor('#f87171', event)"></div>
-          <div class="color-option" style="background:#fbbf24" onclick="selectColor('#fbbf24', event)"></div>
-          <div class="color-option" style="background:#38bdf8" onclick="selectColor('#38bdf8', event)"></div>
-        </div>
-      </div>
-      <button class="save-shortcut-btn" onclick="addShortcut()">저장</button>
+  <div class="nav-sep"></div>
+  <div class="side-foot">© jojoa 동영상<br>영상은 mp4 · webm · mov, 50MB까지 올릴 수 있어요.</div>
+</aside>
+
+<main>
+  <div class="chips" id="chips">
+    <button class="chip on" data-sort="latest" onclick="setSort('latest')">전체</button>
+    <button class="chip" data-sort="popular" onclick="setSort('popular')">인기</button>
+    <button class="chip" data-sort="today" onclick="setSort('today')">오늘 올라온</button>
+    <button class="chip" data-sort="likes" onclick="setSort('likes')">좋아요 많은</button>
+  </div>
+  <div class="content">
+    <div id="resultHead" class="result-head" style="display:none"></div>
+    <div id="grid" class="grid"></div>
+  </div>
+</main>
+
+<!-- upload modal -->
+<div id="upOverlay" class="overlay" onclick="if(event.target===this)closeUpload()">
+  <div class="modal">
+    <h2>영상 업로드</h2>
+    <div id="drop" class="drop" onclick="document.getElementById('file').click()">
+      <div id="dropText">영상 파일을 끌어다 놓거나 <b>클릭해서 선택</b></div>
     </div>
-    <div style="margin:1.5rem 0 1rem;font-size:13px;color:var(--text2);">추천 단축키</div>
-    <div class="suggested-grid" id="suggestedGrid"></div>
-    <div id="shortcutsList" style="margin-top:1.5rem;"></div>
+    <div class="hint">mp4 · webm · mov / 파일당 최대 50MB</div>
+    <input id="file" type="file" accept="video/mp4,video/webm,video/quicktime" style="display:none" onchange="pickFile(this.files[0])"/>
+    <label>제목</label>
+    <input id="title" type="text" maxlength="100" placeholder="영상 제목"/>
+    <label>설명</label>
+    <textarea id="desc" maxlength="2000" placeholder="영상 설명 (선택)"></textarea>
+    <div id="upStatus" class="status"><div class="spin"></div><span id="upStatusText"></span></div>
+    <div id="upMsg" class="msg"></div>
+    <div class="actions">
+      <button id="cancelBtn" class="btn ghost" onclick="closeUpload()">취소</button>
+      <button id="upBtn" class="btn" onclick="saveVideo()">업로드</button>
+    </div>
   </div>
 </div>
-<div id="authModal" class="auth-modal">
-  <div class="auth-content">
-    <button class="auth-close" onclick="closeAuthModal()">×</button>
-    <div class="auth-header">
-      <div class="auth-title">계정</div>
-      <div class="auth-subtitle">로그인 후 단축키를 동기화할 수 있습니다.</div>
+
+<!-- auth modal -->
+<div id="authOverlay" class="overlay" onclick="if(event.target===this)closeAuth()">
+  <div class="modal">
+    <h2>jojoa 계정</h2>
+    <div id="authNote" class="note" style="display:none"></div>
+    <div class="tabs">
+      <div id="tabLogin" class="tab on" onclick="setAuthMode('login')">로그인</div>
+      <div id="tabSignup" class="tab" onclick="setAuthMode('signup')">회원가입</div>
     </div>
-    <div class="auth-tabs">
-      <button class="auth-tab active" onclick="switchTab('login')">로그인</button>
-      <button class="auth-tab" onclick="switchTab('signup')">회원가입</button>
-    </div>
-    <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
-      <input class="auth-input" type="email" placeholder="이메일" required/>
-      <input class="auth-input" type="password" placeholder="비밀번호" required/>
-      <button class="auth-submit" type="submit">로그인</button>
+    <form id="authForm" onsubmit="event.preventDefault();submitAuth();">
+      <div id="nickWrap" style="display:none">
+        <label>닉네임 (영상에 표시돼요)</label>
+        <input id="aNick" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="2~20자"/>
+      </div>
+      <label>이메일</label>
+      <input id="aEmail" name="email" type="email" autocomplete="username" placeholder="example@email.com"/>
+      <label>비밀번호</label>
+      <input id="aPw" name="password" type="password" autocomplete="current-password" placeholder="6자 이상"/>
+      <div id="authMsg" class="msg"></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" onclick="closeAuth()">취소</button>
+        <button id="authBtn" type="submit" class="btn">로그인</button>
+      </div>
     </form>
-    <form id="signupForm" class="auth-form" onsubmit="handleSignup(event)" style="display:none;">
-      <input class="auth-input" type="text" placeholder="이름" required/>
-      <input class="auth-input" type="email" placeholder="이메일" required/>
-      <input class="auth-input" type="password" placeholder="비밀번호" required/>
-      <button class="auth-submit" type="submit">회원가입</button>
-    </form>
-    <div class="auth-divider">또는</div>
-    <button class="google-btn" onclick="handleGoogleLogin()">Google로 로그인</button>
   </div>
 </div>
+
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyDaoaW5lGKXxJi-CVlWrj92itUf440R_MU",
-  authDomain: "jojoa-2b05f.firebaseapp.com",
-  projectId: "jojoa-2b05f",
-  storageBucket: "jojoa-2b05f.firebasestorage.app",
-  messagingSenderId: "204831169873",
-  appId: "1:204831169873:web:c88ffa91b8988e7de0c770",
-  measurementId: "G-KEFR8EYP0R"
-};
+/* ---------- Supabase ---------- */
+const SB_URL = 'https://xwqocchruvgeltcjxrbw.supabase.co';
+const SB_KEY = 'sb_publishable_4enpw36x57BlF7WK7J-gBA_rhwb-nT-';
+const BUCKET = 'videos';
+const MAX_SIZE = 50 * 1024 * 1024;
+const OK_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
-let app, auth, db;
-let currentUser = null;
-let selectedIcon = '🏠';
-let selectedColor = '#7b6ef6';
-let editingIndex = -1;
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const pub = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 
-const COLORS = ['#7b6ef6', '#34d399', '#f87171', '#fbbf24', '#a78bfa', '#38bdf8'];
-const defaultShortcuts = [];
-const suggestedShortcuts = [
-  { name: '네이버', url: 'https://www.naver.com', icon: 'N', color: '#03C75A', isText: true },
-  { name: '유튜브', url: 'https://www.youtube.com', icon: '▶', color: '#FF0000', isText: true },
-  { name: '틱톡', url: 'https://www.tiktok.com', icon: 't', color: '#000000', isText: true },
-  { name: 'ChatGPT', url: 'https://chat.openai.com', icon: '💬', color: '#10A37F', isText: false },
-  { name: 'Gemini', url: 'https://gemini.google.com', icon: '✨', color: 'linear-gradient(135deg, #4285F4, #DB4437)', isText: false },
-  { name: 'Claude', url: 'https://claude.ai', icon: '🤖', color: '#CC9B7A', isText: false },
-  { name: '조조아', url: 'https://metromartjowonwoo.github.io/jojoa/', icon: '🐾', color: 'linear-gradient(135deg, #FF6B9D, #FFA07A)', isText: false }
-];
+let videos = [];
+let loaded = false;
+let loadError = null;
+let busy = false;
+let user = null;
+let likedIds = new Set();
+const view = { source: 'all', sort: 'latest', q: '' };
 
-try {
-  if (typeof firebase === 'undefined') throw new Error('Firebase 스크립트를 불러오지 못했어요');
-  app = firebase.initializeApp(firebaseConfig);
-  auth = firebase.auth();
-  db = firebase.firestore();
-  auth.onAuthStateChanged((user) => {
-    currentUser = user;
-    updateAuthUI(user);
-    if (user) loadUserShortcuts(user.uid);
-  });
-} catch (error) {
-  console.warn('Firebase 없이 실행합니다:', error.message);
+/* ---------- 도우미 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtDur(s) {
+  s = Math.round(s || 0);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') : m + ':' + String(sec).padStart(2, '0');
+}
+function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.round(b / 1024) + 'KB'; }
+function fmtCount(n) {
+  n = Number(n) || 0;
+  const t = (x) => String(Math.floor(x * 10) / 10).replace(/\.0$/, '');
+  if (n < 1000) return String(n);
+  if (n < 10000) return t(n / 1000) + '천';
+  if (n < 1e8) return t(n / 10000) + '만';
+  return t(n / 1e8) + '억';
+}
+function ago(t) {
+  const d = (Date.now() - new Date(t).getTime()) / 1000;
+  if (d < 60) return '방금 전';
+  if (d < 3600) return Math.floor(d / 60) + '분 전';
+  if (d < 86400) return Math.floor(d / 3600) + '시간 전';
+  if (d < 86400 * 7) return Math.floor(d / 86400) + '일 전';
+  if (d < 86400 * 30) return Math.floor(d / 86400 / 7) + '주 전';
+  if (d < 86400 * 365) return Math.floor(d / 86400 / 30) + '개월 전';
+  return Math.floor(d / 86400 / 365) + '년 전';
+}
+function friendlyError(e) {
+  const m = (e && e.message) ? e.message : String(e);
+  if (/jwt|not authenticated|Unauthorized/i.test(m)) return '로그인이 필요해요. 로그인한 뒤 다시 시도해주세요. (' + m + ')';
+  if (/row-level security|policy|permission|not allowed/i.test(m)) return user ? '권한 오류예요. 로그인 설정(SQL)이 적용됐는지 확인해주세요. (' + m + ')' : '로그인이 필요해요. 로그인한 뒤 다시 올려주세요.';
+  if (/exceed|too large|payload|size/i.test(m)) return '파일이 너무 커요. 50MB 이하로 줄여서 올려주세요. (' + m + ')';
+  if (/bucket/i.test(m)) return '저장소(bucket)를 찾을 수 없어요. SQL 설정을 실행했는지 확인해주세요. (' + m + ')';
+  if (/mime|type/i.test(m)) return '지원하지 않는 파일 형식이에요. (' + m + ')';
+  return m;
+}
+function avatarHtml(name, cls) {
+  const n = String(name || '익명').trim() || '익명';
+  let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  const colors = ['#e5484d', '#e5793a', '#c9a227', '#2f9e6f', '#2b8fbf', '#5b6ee6', '#8e5bd9', '#c94f9b'];
+  return '<span class="avatar ' + (cls || '') + '" style="background:' + colors[h % colors.length] + '">' + esc(Array.from(n)[0]) + '</span>';
 }
 
-function updateAuthUI(user) {
-  const authBtn = document.getElementById('authBtn');
-  if (!authBtn) return;
+/* ---------- 목록 ---------- */
+function showSkeleton() {
+  document.getElementById('grid').innerHTML = Array.from({ length: 8 }, () =>
+    '<div class="card skel"><div class="thumb"></div><div class="info"><span class="avatar"></span><div class="meta" style="flex:1"><div class="l1"></div><div class="l2"></div></div></div></div>').join('');
+}
+
+async function load() {
+  if (!loaded) showSkeleton();
+  const { data, error } = await sb.from('videos').select('*').order('created_at', { ascending: false }).limit(120);
+  if (error) { loadError = error; loaded = true; render(); return; }
+  loadError = null;
+  videos = data || [];
+  loaded = true;
+  render();
+}
+
+async function loadLikes() {
+  likedIds = new Set();
   if (user) {
-    authBtn.textContent = user.displayName || user.email;
-    authBtn.onclick = showUserMenu;
+    const { data, error } = await sb.from('video_likes').select('video_id');
+    if (!error && data) likedIds = new Set(data.map(r => Number(r.video_id)));
+  }
+  render();
+}
+
+function currentList() {
+  let list = videos.slice();
+  if (view.source === 'mine') list = list.filter(v => user && v.user_id === user.id);
+  if (view.source === 'liked') list = list.filter(v => likedIds.has(Number(v.id)));
+  if (view.q) {
+    const q = view.q.toLowerCase();
+    list = list.filter(v => (v.title || '').toLowerCase().includes(q) || (v.description || '').toLowerCase().includes(q) || (v.uploader_name || '').toLowerCase().includes(q));
+  }
+  if (view.sort === 'today') list = list.filter(v => Date.now() - new Date(v.created_at).getTime() < 86400000);
+  if (view.sort === 'popular') list.sort((a, b) => (b.views || 0) - (a.views || 0) || new Date(b.created_at) - new Date(a.created_at));
+  if (view.sort === 'likes') list.sort((a, b) => (b.likes || 0) - (a.likes || 0) || new Date(b.created_at) - new Date(a.created_at));
+  return list;
+}
+
+const ICON_VIDEO = '<svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-3.5l4 4v-11l-4 4z"/></svg>';
+
+function emptyHtml() {
+  if (view.q) return '<div class="empty">' + ICON_VIDEO + '<div class="big">검색 결과가 없어요</div><div>다른 검색어로 다시 찾아보세요.</div></div>';
+  if (view.source === 'mine') return '<div class="empty">' + ICON_VIDEO + '<div class="big">아직 올린 영상이 없어요</div><div>첫 영상을 올려보세요.</div><button class="pill" onclick="openUpload()">영상 업로드</button></div>';
+  if (view.source === 'liked') return '<div class="empty">' + ICON_VIDEO + '<div class="big">좋아요한 영상이 없어요</div><div>마음에 드는 영상에 하트를 눌러보세요.</div></div>';
+  if (view.sort === 'today') return '<div class="empty">' + ICON_VIDEO + '<div class="big">오늘 올라온 영상이 없어요</div><div>첫 번째로 올려볼까요?</div><button class="pill" onclick="openUpload()">영상 업로드</button></div>';
+  return '<div class="empty">' + ICON_VIDEO + '<div class="big">아직 영상이 없어요</div><div>첫 번째 영상을 올려보세요.</div><button class="pill" onclick="openUpload()">영상 업로드</button></div>';
+}
+
+function syncNav() {
+  let key = 'home';
+  if (view.source === 'mine') key = 'mine';
+  else if (view.source === 'liked') key = 'liked';
+  else key = { latest: 'home', popular: 'popular', today: 'today', likes: 'likes' }[view.sort];
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key));
+  document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === view.sort));
+  const head = document.getElementById('resultHead');
+  const titles = { mine: '내 영상', liked: '좋아요한 영상' };
+  if (view.q) {
+    head.style.display = 'flex';
+    head.innerHTML = '<b style="font-weight:500">‘' + esc(view.q) + '’ 검색 결과</b><span id="rcount"></span><button onclick="clearSearch(true)">지우기</button>';
+  } else if (titles[view.source]) {
+    head.style.display = 'flex';
+    head.innerHTML = '<b style="font-weight:500">' + titles[view.source] + '</b><span id="rcount"></span>';
   } else {
-    authBtn.textContent = '로그인';
-    authBtn.onclick = showAuthModal;
+    head.style.display = 'none'; head.innerHTML = '';
   }
 }
 
-function showUserMenu() {
-  if (!auth) return;
-  if (confirm('로그아웃 하시겠습니까?')) {
-    auth.signOut().then(() => {
-      saveShortcuts([]);
-      renderShortcuts();
-    });
-  }
-}
-
-function showAuthModal() {
-  document.getElementById('authModal').style.display = 'flex';
-}
-
-function closeAuthModal() {
-  document.getElementById('authModal').style.display = 'none';
-}
-
-function switchTab(tab) {
-  const tabs = document.querySelectorAll('.auth-tab');
-  const loginForm = document.getElementById('loginForm');
-  const signupForm = document.getElementById('signupForm');
-  tabs.forEach(t => t.classList.remove('active'));
-  if (tab === 'login') {
-    tabs[0].classList.add('active');
-    loginForm.style.display = 'flex';
-    signupForm.style.display = 'none';
-  } else {
-    tabs[1].classList.add('active');
-    loginForm.style.display = 'none';
-    signupForm.style.display = 'flex';
-  }
-}
-
-function handleLogin(e) {
-  e.preventDefault();
-  const form = e.target;
-  const email = form[0].value;
-  const password = form[1].value;
-  if (!auth) {
-    alert('Firebase가 설정되지 않았습니다.');
+function render() {
+  syncNav();
+  const grid = document.getElementById('grid');
+  if (!loaded) return;
+  if (loadError) {
+    grid.innerHTML = '<div class="error-box">영상 목록을 불러오지 못했어요.<br>' + esc(friendlyError(loadError)) + '</div>';
     return;
   }
-  auth.signInWithEmailAndPassword(email, password)
-    .then(() => {
-      closeAuthModal();
-      alert('로그인 성공! 😊');
-    })
-    .catch((error) => {
-      alert('로그인 실패: ' + error.message);
-    });
-}
-
-function handleSignup(e) {
-  e.preventDefault();
-  const form = e.target;
-  const name = form[0].value;
-  const email = form[1].value;
-  const password = form[2].value;
-  if (!auth) {
-    alert('Firebase가 설정되지 않았습니다.');
-    return;
-  }
-  auth.createUserWithEmailAndPassword(email, password)
-    .then((userCredential) => userCredential.user.updateProfile({ displayName: name }))
-    .then(() => {
-      closeAuthModal();
-      alert('회원가입 성공! 😊');
-    })
-    .catch((error) => {
-      alert('회원가입 실패: ' + error.message);
-    });
-}
-
-function handleGoogleLogin() {
-  if (!auth) {
-    alert('Firebase가 설정되지 않았습니다.');
-    return;
-  }
-  const provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider)
-    .then(() => {
-      closeAuthModal();
-      alert('Google 로그인 성공! 😊');
-    })
-    .catch((error) => {
-      alert('Google 로그인 실패: ' + error.message);
-    });
-}
-
-function loadUserShortcuts(uid) {
-  if (!db) return;
-  db.collection('users').doc(uid).collection('shortcuts').get()
-    .then((querySnapshot) => {
-      const shortcuts = [];
-      querySnapshot.forEach((doc) => shortcuts.push(doc.data()));
-      saveShortcuts(shortcuts);
-      renderShortcuts();
-    })
-    .catch((error) => console.error('단축키 로드 실패:', error));
-}
-
-function saveUserShortcuts(shortcuts) {
-  if (!currentUser || !db) return;
-  const userRef = db.collection('users').doc(currentUser.uid).collection('shortcuts');
-  userRef.get().then((querySnapshot) => {
-    const batch = db.batch();
-    querySnapshot.forEach((doc) => batch.delete(doc.ref));
-    return batch.commit();
-  }).then(() => {
-    const batch = db.batch();
-    shortcuts.forEach((shortcut, index) => {
-      const docRef = userRef.doc(`shortcut_${index}`);
-      batch.set(docRef, shortcut);
-    });
-    return batch.commit();
-  }).catch((error) => console.error('단축키 저장 실패:', error));
-}
-
-async function checkSearchCache(query) {
-  if (!db) return null;
-  const normalizedQuery = query.toLowerCase().trim();
-  try {
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const snapshot = await db.collection('searchCache')
-      .where('query', '==', normalizedQuery)
-      .where('timestamp', '>', sevenDaysAgo)
-      .orderBy('timestamp', 'desc')
-      .limit(1)
-      .get();
-    if (!snapshot.empty) {
-      console.log('✅ 캐시 Hit');
-      return snapshot.docs[0].data().results || [];
-    }
-    return null;
-  } catch (error) {
-    console.warn('캐시 조회 실패:', error);
-    return null;
-  }
-}
-
-async function saveSearchCache(query, results) {
-  if (!db || !Array.isArray(results) || results.length === 0) return;
-  try {
-    await db.collection('searchCache').add({
-      query: query.toLowerCase().trim(),
-      originalQuery: query,
-      results,
-      timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-      resultCount: results.length
-    });
-    console.log('💾 캐시 저장 완료');
-  } catch (error) {
-    console.warn('캐시 저장 실패:', error);
-  }
-}
-
-async function searchDuckDuckGo(query) {
-  try {
-    const apiUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&no_redirect=1&skip_disambig=0`;
-    const response = await fetch(apiUrl);
-    console.log('DuckDuckGo status:', response.status);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    console.log('DuckDuckGo raw:', data);
-
-    const results = [];
-
-    function pushResult(title, url, content) {
-      if (!url) return;
-      results.push({
-        title: (title || '검색 결과').trim(),
-        url: url.trim(),
-        content: (content || '').trim()
-      });
-    }
-
-    if (data.AbstractURL) {
-      pushResult(data.Heading || 'Top Result', data.AbstractURL, data.AbstractText || data.AbstractSource || '');
-    }
-
-    if (data.Answer && data.AnswerType) {
-      pushResult(
-        data.Heading || `${query} 답변`,
-        data.AbstractURL || `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
-        data.Answer
-      );
-    }
-
-    if (data.Results && Array.isArray(data.Results)) {
-      for (const item of data.Results) {
-        pushResult(item.Text?.split(' - ')[0] || item.Text, item.FirstURL, item.Text);
-      }
-    }
-
-    function extractTopics(topics) {
-      if (!Array.isArray(topics)) return;
-      for (const topic of topics) {
-        if (topic.FirstURL && topic.Text) {
-          pushResult(topic.Text.split(' - ')[0] || topic.Text, topic.FirstURL, topic.Text);
-        } else if (Array.isArray(topic.Topics)) {
-          extractTopics(topic.Topics);
-        }
-      }
-    }
-
-    extractTopics(data.RelatedTopics);
-
-    const unique = [];
-    const seen = new Set();
-    for (const item of results) {
-      if (!item.url || seen.has(item.url)) continue;
-      seen.add(item.url);
-      unique.push(item);
-      if (unique.length >= 10) break;
-    }
-
-    console.log('DuckDuckGo parsed results:', unique);
-    return unique;
-  } catch (error) {
-    console.error('DuckDuckGo 검색 실패:', error);
-    return [];
-  }
-}
-
-function createFallbackResults(query) {
-  const encoded = encodeURIComponent(query);
-  return [
-    {
-      title: `${query} - DuckDuckGo에서 검색`,
-      url: `https://duckduckgo.com/?q=${encoded}`,
-      content: `${query} 검색 결과를 DuckDuckGo에서 확인합니다.`
-    },
-    {
-      title: `${query} - 네이버에서 검색`,
-      url: `https://search.naver.com/search.naver?query=${encoded}`,
-      content: `${query} 검색 결과를 네이버에서 확인합니다.`
-    },
-    {
-      title: `${query} - 구글에서 검색`,
-      url: `https://www.google.com/search?q=${encoded}`,
-      content: `${query} 검색 결과를 구글에서 확인합니다.`
-    }
-  ];
-}
-
-
-async function logSearch(query, resultCount) {
-  if (!db) return;
-  try {
-    await db.collection('searchLogs').add({
-      query: query.toLowerCase().trim(),
-      originalQuery: query,
-      userId: currentUser ? currentUser.uid : null,
-      resultCount: resultCount || 0,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  } catch (error) {
-    console.warn('검색 로그 저장 실패:', error);
-  }
-}
-
-async function logClick(query, item, position) {
-  if (!db || !item || !item.url) return;
-  try {
-    await db.collection('clickLogs').add({
-      query: query.toLowerCase().trim(),
-      originalQuery: query,
-      url: item.url,
-      title: item.title || '',
-      position: position,
-      userId: currentUser ? currentUser.uid : null,
-      domain: getDomain(item.url),
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-
-    const statId = btoa(unescape(encodeURIComponent(`${query.toLowerCase().trim()}||${item.url}`))).replace(/=/g, '');
-    const statRef = db.collection('rankingStats').doc(statId);
-
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(statRef);
-      const now = firebase.firestore.FieldValue.serverTimestamp();
-      if (snap.exists) {
-        const clicks = (snap.data().clicks || 0) + 1;
-        tx.update(statRef, {
-          clicks,
-          lastClickedAt: now,
-          title: item.title || '',
-          domain: getDomain(item.url),
-          originalQuery: query,
-          query: query.toLowerCase().trim(),
-          url: item.url
-        });
-      } else {
-        tx.set(statRef, {
-          query: query.toLowerCase().trim(),
-          originalQuery: query,
-          url: item.url,
-          title: item.title || '',
-          domain: getDomain(item.url),
-          clicks: 1,
-          lastClickedAt: now
-        });
-      }
-    });
-  } catch (error) {
-    console.warn('클릭 로그 저장 실패:', error);
-  }
-}
-
-async function getRankingStats(query) {
-  if (!db) return {};
-  try {
-    const snapshot = await db.collection('rankingStats')
-      .where('query', '==', query.toLowerCase().trim())
-      .get();
-    const stats = {};
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      if (data.url) stats[data.url] = data;
-    });
-    return stats;
-  } catch (error) {
-    console.warn('랭킹 통계 조회 실패:', error);
-    return {};
-  }
-}
-
-function rerankResults(items, stats) {
-  if (!Array.isArray(items) || items.length === 0) return [];
-  return items
-    .map((item, index) => {
-      const stat = stats[item.url];
-      const clickBonus = stat ? (stat.clicks || 0) * 5 : 0;
-      const baseScore = Math.max(0, 100 - index * 3);
-      return {
-        ...item,
-        _score: baseScore + clickBonus,
-        _clicks: stat ? (stat.clicks || 0) : 0
-      };
-    })
-    .sort((a, b) => b._score - a._score);
-}
-
-async function loadTrendingSearches() {
-  if (!db) return;
-  try {
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    const snapshot = await db.collection('searchLogs')
-      .where('createdAt', '>=', sevenDaysAgo)
-      .limit(100)
-      .get();
-
-    const counter = {};
-    snapshot.forEach((doc) => {
-      const q = doc.data().originalQuery || doc.data().query;
-      if (!q) return;
-      counter[q] = (counter[q] || 0) + 1;
-    });
-
-    const trending = Object.entries(counter)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([q]) => q);
-
-    renderTrendingSearches(trending);
-  } catch (error) {
-    console.warn('인기 검색어 조회 실패:', error);
-  }
-}
-
-function renderTrendingSearches(trending) {
-  const chips = document.querySelector('.chips');
-  if (!chips || !Array.isArray(trending) || trending.length === 0) return;
-  const staticChips = [
-    '오늘 날씨',
-    '부산 맛집',
-    '최신 뉴스',
-    '파이썬 튜토리얼',
-    '주식 시황'
-  ];
-  const merged = [...trending, ...staticChips.filter(x => !trending.includes(x))].slice(0, 5);
-  chips.innerHTML = merged.map(text => `<span class="chip" onclick="setQ('${text.replace(/'/g, "\'")}')">${text}</span>`).join('');
-}
-
-function getFavColor(url) {
-  let s = 0;
-  for (let i = 0; i < url.length; i++) s += url.charCodeAt(i);
-  return COLORS[s % COLORS.length];
-}
-
-function getDomain(url) {
-  try { return new URL(url).hostname.replace('www.', ''); } catch { return url || ''; }
-}
-
-function setQ(v) {
-  const qInput = document.getElementById('q');
-  if (!qInput) return;
-  qInput.value = v;
-  doSearch();
-}
-
-function renderSearchResults(items, elapsed, source, query = '') {
-  const list = document.getElementById('list');
-  const msg = document.getElementById('msg');
-  const meta = document.getElementById('meta');
-  if (!list || !msg || !meta) return;
-  if (!items || items.length === 0) {
-    meta.textContent = '';
-    msg.style.display = 'block';
-    msg.textContent = '검색 결과가 없습니다.';
-    list.innerHTML = '';
-    return;
-  }
-  meta.innerHTML = `<b>${items.length}</b>개의 검색결과 (${elapsed}초) - ${source}`;
-  msg.style.display = 'none';
-  list.innerHTML = items.map((item, i) => {
-    const domain = getDomain(item.url);
-    const fc = getFavColor(domain || 'web');
-    const fl = domain?.[0]?.toUpperCase() || 'W';
-    const snippet = ((item.content || '').replace(/\n/g, ' ').trim().slice(0, 200) || '설명이 없습니다.') + '...';
-    const clicksBadge = item._clicks ? `<span style="margin-left:8px;color:var(--amber);font-size:11px;">인기 ${item._clicks}</span>` : '';
-    return `
-      <div class="rcard" style="animation-delay:${i * 0.05}s">
-        <div class="rurl">
-          <span class="fav" style="background:${fc}">${fl}</span>
-          ${domain}
-          ${clicksBadge}
-        </div>
-        <a class="rtitle" href="${item.url}" target="_blank" rel="noopener noreferrer" onclick="handleResultClick(event, ${i}, '${encodeURIComponent(query)}')">${item.title || '제목 없음'}</a>
-        <div class="rdesc">${snippet}</div>
+  const list = currentList();
+  const rc = document.getElementById('rcount');
+  if (rc) rc.textContent = list.length + '개';
+  if (list.length === 0) { grid.innerHTML = emptyHtml(); return; }
+  grid.innerHTML = list.map(v => `
+    <a class="card" href="watch.html?id=${Number(v.id)}">
+      <div class="thumb">
+        ${v.thumb_path ? `<img src="${esc(pub(v.thumb_path))}" alt="" loading="lazy"/>` : ''}
+        ${v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : ''}
       </div>
-    `;
-  }).join('');
+      <div class="info">
+        ${avatarHtml(v.uploader_name)}
+        <div class="meta">
+          <h3>${esc(v.title)}</h3>
+          <p>${esc(v.uploader_name || '익명')}</p>
+          <p>조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}</p>
+        </div>
+      </div>
+    </a>`).join('');
 }
 
-async function handleResultClick(event, index, encodedQuery) {
-  try {
-    const query = decodeURIComponent(encodedQuery || '');
-    const items = window.__lastSearchItems || [];
-    const item = items[index];
-    if (!item) return;
-    await logClick(query, item, index + 1);
-  } catch (error) {
-    console.warn('결과 클릭 처리 실패:', error);
-  }
-}
-
-async function doSearch() {
-  const qInput = document.getElementById('q');
-  const rs = document.getElementById('results-section');
-  const list = document.getElementById('list');
-  const msg = document.getElementById('msg');
-  const meta = document.getElementById('meta');
-  if (!qInput || !rs || !list || !msg || !meta) {
-    console.error('검색 관련 DOM 요소를 찾지 못했습니다.');
+/* ---------- 이동·검색·메뉴 ---------- */
+function go(source, sort) {
+  if ((source === 'mine' || source === 'liked') && !user) {
+    openAuth('login', source === 'mine' ? '내 영상을 보려면 로그인이 필요해요.' : '좋아요한 영상을 보려면 로그인이 필요해요.');
+    closeSide();
     return;
   }
-  const q = qInput.value.trim();
-  if (!q) return;
+  view.source = source; view.sort = sort;
+  closeSide();
+  window.scrollTo(0, 0);
+  render();
+}
+function setSort(s) { view.sort = s; render(); }
+function goHome(e) {
+  if (e) e.preventDefault();
+  view.source = 'all'; view.sort = 'latest';
+  clearSearch(false);
+  window.scrollTo(0, 0);
+  render();
+}
 
-  rs.style.display = 'block';
-  list.innerHTML = '';
-  msg.style.display = 'none';
-  meta.innerHTML = '<span class="loading-dots">검색 중</span>';
+function onSearchInput() {
+  const v = document.getElementById('search').value;
+  document.getElementById('clearBtn').classList.toggle('on', !!v);
+  view.q = v.trim();
+  render();
+}
+function doSearch() {
+  view.q = document.getElementById('search').value.trim();
+  render();
+  document.getElementById('search').blur();
+}
+function clearSearch(doRender) {
+  const s = document.getElementById('search');
+  s.value = ''; view.q = '';
+  document.getElementById('clearBtn').classList.remove('on');
+  if (doRender) { render(); s.focus(); }
+}
 
-  setTimeout(() => {
-    rs.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 300);
+const mobile = () => window.matchMedia('(max-width:900px)').matches;
+function toggleSide() {
+  if (mobile()) document.body.classList.toggle('side-open');
+  else document.body.classList.toggle('side-off');
+}
+function closeSide() { document.body.classList.remove('side-open'); }
 
-  const t0 = Date.now();
-  let items = [];
-  let source = '';
+function toggleMenu(e) {
+  if (e) e.stopPropagation();
+  const m = document.getElementById('userMenu');
+  if (m) m.classList.toggle('on');
+}
+document.addEventListener('click', e => {
+  const m = document.getElementById('userMenu');
+  if (m && m.classList.contains('on') && !m.contains(e.target)) m.classList.remove('on');
+});
 
+/* ---------- 업로드 ---------- */
+let pickedFile = null;
+function openUpload() {
+  if (busy) return;
+  if (!user) { openAuth('login', '영상을 올리려면 로그인이 필요해요.'); return; }
+  pickedFile = null;
+  document.getElementById('file').value = '';
+  document.getElementById('title').value = '';
+  document.getElementById('desc').value = '';
+  document.getElementById('upMsg').textContent = '';
+  document.getElementById('upStatus').classList.remove('on');
+  document.getElementById('dropText').innerHTML = '영상 파일을 끌어다 놓거나 <b>클릭해서 선택</b>';
+  document.getElementById('upOverlay').classList.add('on');
+}
+function closeUpload() {
+  if (busy) return;
+  document.getElementById('upOverlay').classList.remove('on');
+}
+
+function pickFile(f) {
+  if (!f) return;
+  const msg = document.getElementById('upMsg');
+  if (!OK_TYPES.includes(f.type)) { msg.textContent = 'mp4, webm, mov 파일만 올릴 수 있어요.'; return; }
+  if (f.size > MAX_SIZE) {
+    msg.textContent = '파일이 ' + fmtSize(f.size) + '예요. 50MB 이하로 줄여서 올려주세요. (HandBrake로 변환하면 용량이 줄어요)';
+    return;
+  }
+  pickedFile = f;
+  msg.textContent = '';
+  document.getElementById('dropText').innerHTML = '✓ <b>' + esc(f.name) + '</b> (' + fmtSize(f.size) + ')';
+  const t = document.getElementById('title');
+  if (!t.value) t.value = f.name.replace(/\.[^.]+$/, '');
+}
+
+const drop = document.getElementById('drop');
+['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => pickFile(ev.dataTransfer.files[0]));
+
+function canvasBlob(c) { return new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.8)); }
+
+async function placeholderThumb() {
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 360;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 640, 360);
+  g.addColorStop(0, '#1c1b3a'); g.addColorStop(1, '#0f2a24');
+  x.fillStyle = g; x.fillRect(0, 0, 640, 360);
+  x.fillStyle = 'rgba(255,255,255,0.85)';
+  x.beginPath(); x.moveTo(285, 140); x.lineTo(285, 220); x.lineTo(355, 180); x.closePath(); x.fill();
+  return canvasBlob(c);
+}
+
+function makeThumb(file) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    let done = false, timer;
+    const finish = out => { if (done) return; done = true; clearTimeout(timer); URL.revokeObjectURL(url); res(out); };
+    const fail = async () => { const blob = await placeholderThumb(); finish({ blob, duration: 0, ok: false }); };
+    timer = setTimeout(fail, 8000);
+    v.muted = true; v.preload = 'metadata'; v.playsInline = true; v.src = url;
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, (v.duration || 0) / 2); };
+    v.onseeked = async () => {
+      if (!v.videoWidth) return fail();
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 360;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 360);
+      const r = Math.min(640 / v.videoWidth, 360 / v.videoHeight);
+      const w = v.videoWidth * r, h = v.videoHeight * r;
+      ctx.drawImage(v, (640 - w) / 2, (360 - h) / 2, w, h);
+      finish({ blob: await canvasBlob(c), duration: v.duration, ok: true });
+    };
+    v.onerror = fail;
+  });
+}
+
+function setBusy(on, text) {
+  busy = on;
+  document.getElementById('upBtn').disabled = on;
+  document.getElementById('cancelBtn').disabled = on;
+  document.getElementById('upBtn').textContent = on ? '올리는 중...' : '업로드';
+  document.getElementById('upStatus').classList.toggle('on', on);
+  if (text) document.getElementById('upStatusText').textContent = text;
+}
+
+async function saveVideo() {
+  const msg = document.getElementById('upMsg');
+  const title = document.getElementById('title').value.trim();
+  if (!pickedFile) { msg.textContent = '영상 파일을 선택해주세요.'; return; }
+  if (!title) { msg.textContent = '제목을 입력해주세요.'; return; }
+  msg.textContent = '';
+  setBusy(true, '썸네일 만드는 중...');
   try {
-    let cached = null;
-    try {
-      cached = await checkSearchCache(q);
-    } catch (cacheError) {
-      console.warn('캐시 확인 중 예외:', cacheError);
-    }
+    const { blob, duration, ok } = await makeThumb(pickedFile);
 
-    if (cached && cached.length > 0) {
-      items = cached;
-      source = '⚡ Cache';
-    } else {
-      items = await searchDuckDuckGo(q);
-      source = '🔍 DuckDuckGo';
+    const id = crypto.randomUUID();
+    const ext = (pickedFile.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp4';
+    const videoPath = 'v/' + id + '.' + ext;
+    const thumbPath = 't/' + id + '.jpg';
 
-      if (!items || items.length === 0) {
-        console.warn('DuckDuckGo 결과 없음. fallback 결과를 표시합니다.');
-        items = createFallbackResults(q);
-        source = '↗️ 외부 검색 링크';
-      } else {
-        try {
-          await saveSearchCache(q, items);
-        } catch (saveError) {
-          console.warn('캐시 저장 중 예외:', saveError);
-        }
-      }
-    }
+    setBusy(true, '영상 올리는 중... (' + fmtSize(pickedFile.size) + ', 1~3분 걸릴 수 있어요. 창을 닫지 마세요)');
+    let r = await sb.storage.from(BUCKET).upload(videoPath, pickedFile, {
+      contentType: pickedFile.type, cacheControl: '31536000'
+    });
+    if (r.error) throw r.error;
 
-    console.log('items length:', items.length);
-    console.log('render items:', items);
-    console.log('list element:', document.getElementById('list'));
+    setBusy(true, '마무리하는 중...');
+    r = await sb.storage.from(BUCKET).upload(thumbPath, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    const thumbOk = !r.error;
 
-    const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
-    const stats = await getRankingStats(q);
-    items = rerankResults(items, stats);
-    window.__lastSearchItems = items;
-    await logSearch(q, items.length);
-    renderSearchResults(items, elapsed, source, q);
+    const ins = await sb.from('videos').insert({
+      title,
+      description: document.getElementById('desc').value.trim() || null,
+      video_path: videoPath,
+      thumb_path: thumbOk ? thumbPath : null,
+      duration: ok ? duration : null,
+      size: pickedFile.size
+    });
+    if (ins.error) throw ins.error;
+
+    setBusy(false);
+    closeUpload();
+    await load();
   } catch (e) {
-    console.error('검색 오류:', e);
-    const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
-    const fallback = createFallbackResults(q);
-    renderSearchResults(fallback, elapsed, '↗️ 오류 대체 링크');
+    setBusy(false);
+    msg.textContent = friendlyError(e);
   }
 }
 
-function selectIcon(icon, event) {
-  selectedIcon = icon;
-  document.querySelectorAll('.icon-option').forEach(el => el.classList.remove('selected'));
-  event.currentTarget.classList.add('selected');
+
+/* ---------- 로그인 ---------- */
+let authMode = 'login';
+function displayName(u) { return (u.user_metadata && u.user_metadata.name) || (u.email ? u.email.split('@')[0] : '회원'); }
+
+function setAuthMode(m) {
+  authMode = m;
+  document.getElementById('tabLogin').classList.toggle('on', m === 'login');
+  document.getElementById('tabSignup').classList.toggle('on', m === 'signup');
+  document.getElementById('nickWrap').style.display = m === 'signup' ? 'block' : 'none';
+  document.getElementById('authBtn').textContent = m === 'signup' ? '가입하기' : '로그인';
+  document.getElementById('aPw').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  const msg = document.getElementById('authMsg'); msg.textContent = ''; msg.className = 'msg';
+}
+function openAuth(mode, note) {
+  setAuthMode(mode || 'login');
+  const n = document.getElementById('authNote');
+  n.style.display = note ? 'block' : 'none'; n.textContent = note || '';
+  document.getElementById('authOverlay').classList.add('on');
+}
+function closeAuth() { document.getElementById('authOverlay').classList.remove('on'); }
+
+function friendlyAuthError(e) {
+  const m = (e && e.message) ? e.message : String(e);
+  if (/Invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 맞지 않아요.';
+  if (/already registered|already been registered/i.test(m)) return '이미 가입된 이메일이에요. 로그인해주세요.';
+  if (/at least 6|weak/i.test(m)) return '비밀번호는 6자 이상으로 입력해주세요.';
+  if (/not confirmed/i.test(m)) return '이메일 인증이 아직 안 됐어요. 받은 메일의 링크를 눌러주세요.';
+  if (/rate limit|too many/i.test(m)) return '요청이 너무 많아요. 잠시 뒤에 다시 시도해주세요.';
+  if (/valid email|invalid.*email/i.test(m)) return '이메일 형식이 올바르지 않아요.';
+  return m;
 }
 
-function selectColor(color, event) {
-  selectedColor = color;
-  document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
-  event.currentTarget.classList.add('selected');
-}
-
-function clearForm() {
-  document.getElementById('shortcutName').value = '';
-  document.getElementById('shortcutUrl').value = '';
-  selectedIcon = '🏠';
-  selectedColor = '#7b6ef6';
-  editingIndex = -1;
-  document.querySelectorAll('.icon-option').forEach(el => el.classList.remove('selected'));
-  document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
-  document.querySelector('.icon-option')?.classList.add('selected');
-  document.querySelector('.color-option')?.classList.add('selected');
-}
-
-function manageShortcuts() {
-  document.getElementById('shortcutModal').style.display = 'flex';
-  renderSuggestedShortcuts();
-  renderShortcutsList();
-}
-
-function closeShortcutModal() {
-  document.getElementById('shortcutModal').style.display = 'none';
-  clearForm();
-}
-
-function addShortcut() {
-  const name = document.getElementById('shortcutName').value.trim();
-  const url = document.getElementById('shortcutUrl').value.trim();
-  if (!name || !url) {
-    alert('이름과 URL을 모두 입력해주세요!');
-    return;
+async function submitAuth() {
+  const msg = document.getElementById('authMsg');
+  const email = document.getElementById('aEmail').value.trim();
+  const pw = document.getElementById('aPw').value;
+  const nick = document.getElementById('aNick').value.trim();
+  msg.className = 'msg'; msg.textContent = '';
+  if (!email || !pw) { msg.textContent = '이메일과 비밀번호를 입력해주세요.'; return; }
+  if (authMode === 'signup' && (nick.length < 2 || nick.length > 20)) { msg.textContent = '닉네임은 2~20자로 입력해주세요.'; return; }
+  const btn = document.getElementById('authBtn');
+  btn.disabled = true;
+  try {
+    if (authMode === 'login') {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+      closeAuth();
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name: nick } } });
+      if (error) throw error;
+      if (data.session) { closeAuth(); }
+      else { msg.className = 'msg ok'; msg.textContent = '가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해주세요.'; }
+    }
+  } catch (e) {
+    msg.textContent = friendlyAuthError(e);
   }
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    alert('올바른 URL을 입력해주세요!');
-    return;
+  btn.disabled = false;
+}
+
+/* ---------- 로그인 표시 ---------- */
+function renderUser() {
+  const box = document.getElementById('userArea');
+  document.getElementById('sideLogin').style.display = user ? 'none' : 'block';
+  if (user) {
+    const name = displayName(user);
+    box.innerHTML = '<button class="me avatar" id="meBtn" style="background:' + (avatarHtml(name).match(/background:([^"]+)"/) || [,'#7b6ef6'])[1] + '" onclick="toggleMenu(event)" aria-label="내 계정">' + esc(Array.from(name)[0]) + '</button>' +
+      '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+      '<button onclick="document.getElementById(\'userMenu\').classList.remove(\'on\');go(\'mine\',\'latest\')"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm2-4h12v2H6zm14 8H4a2 2 0 00-2 2v8a2 2 0 002 2h16a2 2 0 002-2v-8a2 2 0 00-2-2zm-10 9v-6l5 3-5 3z"/></svg>내 영상</button>' +
+      '<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M20 3v18H8v-1h11V4H8V3h12zm-8.9 12.1l.7.7 4.4-4.4L11.8 7l-.7.7 3.1 3.1H3v1h11.3l-3.2 3.3z"/></svg>로그아웃</button></div>';
+  } else {
+    box.innerHTML = '<button class="pill signin" onclick="openAuth(\'login\')"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a3 3 0 110 6 3 3 0 010-6zm0 14.2a7.2 7.2 0 01-6-3.2c0-2 4-3.1 6-3.1s6 1.1 6 3.1a7.2 7.2 0 01-6 3.2z"/></svg><span class="t">로그인</span></button>';
   }
-  const shortcuts = loadShortcuts() || defaultShortcuts;
-  const newShortcut = { name, url, icon: selectedIcon, color: selectedColor, isText: false };
-  if (editingIndex >= 0) shortcuts[editingIndex] = newShortcut;
-  else shortcuts.push(newShortcut);
-  saveShortcuts(shortcuts);
-  renderShortcuts();
-  renderShortcutsList();
-  clearForm();
 }
 
-function addSuggested(index) {
-  const shortcuts = loadShortcuts() || [];
-  const suggested = suggestedShortcuts[index];
-  if (shortcuts.some(s => s.url === suggested.url)) {
-    alert('이미 추가된 단축키입니다!');
-    return;
+async function logout() {
+  await sb.auth.signOut();
+  if (view.source === 'mine' || view.source === 'liked') view.source = 'all';
+}
+
+function setUser(u) {
+  const changed = (u && u.id) !== (user && user.id);
+  user = u;
+  renderUser();
+  if (changed) {
+    if (!user && (view.source === 'mine' || view.source === 'liked')) view.source = 'all';
+    loadLikes();
   }
-  shortcuts.push(suggested);
-  saveShortcuts(shortcuts);
-  renderShortcuts();
-  renderShortcutsList();
 }
+sb.auth.getSession().then(({ data }) => setUser(data.session ? data.session.user : null));
+sb.auth.onAuthStateChange((_evt, session) => { setTimeout(() => setUser(session ? session.user : null), 0); });
 
-function deleteShortcut(index) {
-  if (!confirm('이 단축키를 삭제하시겠습니까?')) return;
-  const shortcuts = loadShortcuts() || defaultShortcuts;
-  shortcuts.splice(index, 1);
-  saveShortcuts(shortcuts);
-  renderShortcuts();
-  renderShortcutsList();
-}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeUpload(); closeAuth(); closeSide(); const m = document.getElementById('userMenu'); if (m) m.classList.remove('on'); } });
 
-function editShortcut(index) {
-  const shortcuts = loadShortcuts() || defaultShortcuts;
-  const shortcut = shortcuts[index];
-  document.getElementById('shortcutName').value = shortcut.name;
-  document.getElementById('shortcutUrl').value = shortcut.url;
-  selectedIcon = shortcut.icon;
-  selectedColor = shortcut.color;
-  editingIndex = index;
-}
-
-function saveShortcuts(shortcuts) {
-  localStorage.setItem('jojoa_shortcuts', JSON.stringify(shortcuts));
-  if (currentUser) saveUserShortcuts(shortcuts);
-}
-
-function loadShortcuts() {
-  const saved = localStorage.getItem('jojoa_shortcuts');
-  return saved ? JSON.parse(saved) : null;
-}
-
-function renderShortcuts() {
-  const container = document.getElementById('shortcuts');
-  const shortcuts = loadShortcuts() || [];
-  container.innerHTML = shortcuts.map((s) => {
-    const iconStyle = s.isText
-      ? `background:${s.color};border-color:${s.color};`
-      : s.color.includes('gradient')
-        ? `background:${s.color};border:none;`
-        : `background:${s.color};border-color:${s.color};`;
-    const iconContent = s.isText
-      ? `<span style="color:white;font-weight:bold;font-size:20px;">${s.icon}</span>`
-      : `<span style="color:white;">${s.icon}</span>`;
-    return `
-      <a href="${s.url}" target="_blank" class="shortcut-item" rel="noopener noreferrer">
-        <div class="shortcut-icon" style="${iconStyle}">${iconContent}</div>
-        <span class="shortcut-label">${s.name}</span>
-      </a>
-    `;
-  }).join('');
-}
-
-function renderSuggestedShortcuts() {
-  const container = document.getElementById('suggestedGrid');
-  container.innerHTML = suggestedShortcuts.map((s, i) => {
-    const iconStyle = s.isText
-      ? `background:${s.color};border-color:${s.color};`
-      : s.color.includes('gradient')
-        ? `background:${s.color};border:none;`
-        : `background:${s.color};border-color:${s.color};`;
-    return `
-      <div class="suggested-item" onclick="addSuggested(${i})">
-        <div class="edit-icon" style="${iconStyle}"><span style="color:white;">${s.icon}</span></div>
-        <div>
-          <div class="edit-name">${s.name}</div>
-          <div class="edit-url">${s.url}</div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderShortcutsList() {
-  const shortcuts = loadShortcuts() || defaultShortcuts;
-  const container = document.getElementById('shortcutsList');
-  container.innerHTML = '<h3 style="font-size:14px;color:var(--text2);margin-bottom:1rem;">등록된 단축키</h3>' + shortcuts.map((s, i) => {
-    const iconStyle = s.isText
-      ? `background:${s.color};border-color:${s.color};`
-      : s.color.includes('gradient')
-        ? `background:${s.color};border:none;`
-        : `background:${s.color};border-color:${s.color};`;
-    const iconContent = s.isText
-      ? `<span style="color:white;font-weight:bold;">${s.icon}</span>`
-      : `<span style="color:white;">${s.icon}</span>`;
-    return `
-      <div class="shortcut-item-edit">
-        <div class="edit-icon" style="${iconStyle}">${iconContent}</div>
-        <div class="edit-info">
-          <div class="edit-name">${s.name}</div>
-          <div class="edit-url">${s.url}</div>
-        </div>
-        <div class="edit-actions">
-          <button class="icon-btn" onclick="editShortcut(${i})" title="수정">✏️</button>
-          <button class="icon-btn delete" onclick="deleteShortcut(${i})" title="삭제">🗑️</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-document.getElementById('authModal')?.addEventListener('click', (e) => {
-  if (e.target.id === 'authModal') closeAuthModal();
-});
-
-document.getElementById('shortcutModal')?.addEventListener('click', (e) => {
-  if (e.target.id === 'shortcutModal') closeShortcutModal();
-});
-
-window.addEventListener('DOMContentLoaded', () => {
-  if (!loadShortcuts()) saveShortcuts([]);
-  renderShortcuts();
-  renderSuggestedShortcuts();
-  loadTrendingSearches();
-});
-
-</script>
-<script>
-(function () {
-  var SB = 'https://xwqocchruvgeltcjxrbw.supabase.co';
-  var KEY = 'sb_publishable_4enpw36x57BlF7WK7J-gBA_rhwb-nT-';
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-  function dur(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function ago(t) {
-    var d = (Date.now() - new Date(t).getTime()) / 1000;
-    if (d < 60) return '방금 전';
-    if (d < 3600) return Math.floor(d / 60) + '분 전';
-    if (d < 86400) return Math.floor(d / 3600) + '시간 전';
-    return Math.floor(d / 86400) + '일 전';
-  }
-  fetch(SB + '/rest/v1/videos?select=id,title,thumb_path,duration,uploader_name,views,created_at&order=created_at.desc&limit=4',
-        { headers: { apikey: KEY } })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (list) {
-      if (!Array.isArray(list) || !list.length) return;
-      document.getElementById('latestRow').innerHTML = list.map(function (v) {
-        var img = v.thumb_path
-          ? '<img src="' + esc(SB + '/storage/v1/object/public/videos/' + v.thumb_path) + '" alt="" loading="lazy"/>' : '';
-        return '<a class="lv" href="watch.html?id=' + Number(v.id) + '">' +
-          '<div class="lv-thumb">' + img + (v.duration ? '<span class="lv-dur">' + dur(v.duration) + '</span>' : '') + '</div>' +
-          '<b>' + esc(v.title) + '</b>' +
-          '<small>' + esc(v.uploader_name || '익명') + ' · ' + ago(v.created_at) + '</small></a>';
-      }).join('');
-      document.getElementById('latest').style.display = '';
-    })
-    .catch(function () { /* 불러오지 못하면 이 영역은 그냥 숨겨둔다 */ });
+/* 처음 열 때: 화면이 좁으면 메뉴를 닫아둠, ?q= 검색어 지원 */
+(function init() {
+  const p = new URLSearchParams(location.search).get('q');
+  if (p) { document.getElementById('search').value = p; view.q = p.trim(); document.getElementById('clearBtn').classList.add('on'); }
+  renderUser();
+  load();
 })();
 </script>
 </body>
