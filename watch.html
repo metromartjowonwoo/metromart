@@ -91,7 +91,14 @@
   .pill:hover{background:var(--hover);}
   .pill.on{color:#fff;background:var(--accent);}
   .pill.danger{color:var(--red);}
-  .desc{background:var(--bg3);border-radius:12px;padding:12px 16px;font-size:14px;color:var(--text);line-height:1.7;white-space:pre-wrap;word-break:break-word;}
+  .desc{background:var(--bg3);border-radius:12px;padding:12px 16px;font-size:14px;color:var(--text);line-height:1.6;word-break:break-word;}
+  .desc .dmeta{font-weight:500;margin-bottom:6px;}
+  .desc .dbody{white-space:pre-wrap;}
+  .desc .dbody.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .desc a,.cbody a{color:#8ab4ff;text-decoration:none;word-break:break-all;}
+  .desc a:hover,.cbody a:hover{text-decoration:underline;}
+  .dtoggle{background:none;border:none;color:var(--text2);font:inherit;font-weight:500;cursor:pointer;padding:6px 0 0;}
+  .dtoggle:hover{color:var(--text);}
 
   .comments{margin-top:24px;}
   .comments h2{font-weight:700;font-size:20px;margin-bottom:20px;}
@@ -102,7 +109,20 @@
   .cform .cnt{font-size:12px;color:var(--text3);}
   .login-box{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px dashed var(--border2);border-radius:12px;padding:14px 16px;font-size:14px;color:var(--text2);}
   .clist{margin-top:20px;}
-  .c{padding:12px 0;animation:fadeUp .3s both;}
+  .c{padding:12px 0;animation:fadeUp .3s both;display:flex;gap:12px;}
+  .c > .avatar{width:40px;height:40px;font-size:18px;margin-top:2px;}
+  .c.rp > .avatar{width:24px;height:24px;font-size:12px;}
+  .cmain{flex:1;min-width:0;}
+  .cact{display:flex;gap:4px;margin-top:4px;}
+  .cact button,.rtoggle{background:none;border:none;color:var(--text2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;padding:6px 10px;border-radius:16px;}
+  .cact button:hover,.rtoggle:hover{background:var(--bg3);color:var(--text);}
+  .rtoggle{color:var(--accent2);margin-left:-10px;}
+  .rtoggle:hover{background:rgba(167,139,250,.14);color:var(--accent2);}
+  .rlist{margin-top:4px;}
+  .rform{margin-top:8px;}
+  .rform textarea{width:100%;background:var(--bg);border:none;border-bottom:1px solid var(--border2);padding:8px 2px;color:var(--text);font:inherit;font-size:14px;outline:none;resize:vertical;min-height:48px;line-height:1.6;}
+  .rform textarea:focus{border-bottom-color:var(--accent2);}
+  .rform .row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
   .chead{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin-bottom:4px;}
   .chead b{color:var(--text);font-weight:500;font-size:13px;}
   .chead .own{color:#fff;background:var(--accent);font-size:11px;border-radius:10px;padding:0 8px;}
@@ -264,7 +284,7 @@ function renderVideo() {
     <div class="player"><video id="vid" controls playsinline preload="metadata"
       ${v.thumb_path ? 'poster="' + esc(pub(v.thumb_path)) + '"' : ''} src="${esc(pub(v.video_path))}"></video></div>
     <h1>${esc(v.title)}</h1>
-    <div class="vmeta">${avatarHtml(v.uploader_name, '', v.user_id)}<div><a class="chl" href="index.html?channel=${esc(v.user_id || '')}"><b>${esc(v.uploader_name || '익명')}</b></a><div class="subcount" id="subCount"></div><div class="sub">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div></div><button id="subBtn" class="subbtn" style="display:none" onclick="toggleSub()"></button></div>
+    <div class="vmeta">${avatarHtml(v.uploader_name, '', v.user_id)}<div><a class="chl" href="index.html?channel=${esc(v.user_id || '')}"><b>${esc(v.uploader_name || '익명')}</b></a><div class="subcount" id="subCount"></div></div><button id="subBtn" class="subbtn" style="display:none" onclick="toggleSub()"></button></div>
     <div class="bar">
       <button id="likeBtn" class="pill" onclick="toggleLike()"></button>
       <button class="pill" onclick="share()">🔗 공유</button>
@@ -272,7 +292,8 @@ function renderVideo() {
       <button id="delBtn" class="pill danger" style="display:none" onclick="deleteVideo()">삭제</button>
     </div>
     <div id="vErr" class="msg" style="margin:-.4rem 0 .8rem;"></div>
-    ${v.description ? '<div class="desc">' + esc(v.description) + '</div>' : ''}
+    <div class="desc"><div class="dmeta">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div>
+      ${v.description ? '<div class="dbody clamp" id="dbody">' + linkify(v.description) + '</div><button id="dmore" class="dtoggle" style="display:none" onclick="toggleDesc()">더보기</button>' : '<div style="color:var(--text2)">설명이 없어요.</div>'}</div>
     <section class="comments">
       <h2>댓글<span id="cCount"></span></h2>
       <div id="cForm" class="cform"></div>
@@ -282,6 +303,20 @@ function renderVideo() {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
   renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub();
+  const db = $('dbody');
+  if (db && db.scrollHeight > db.clientHeight + 2) $('dmore').style.display = '';
+}
+function toggleDesc() {
+  const db = $('dbody'), btn = $('dmore');
+  const open = db.classList.toggle('clamp') === false;
+  btn.textContent = open ? '간략히' : '더보기';
+}
+function linkify(t) {
+  return esc(t).replace(/(https?:\/\/[^\s<]+)/g, u => {
+    const m = u.match(/[.,)!?;:]+$/); const tail = m ? m[0] : '';
+    const url = tail ? u.slice(0, -tail.length) : u;
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer nofollow">' + url + '</a>' + tail;
+  });
 }
 
 function renderOwnerButtons() {
@@ -450,17 +485,67 @@ async function loadComments() {
   comments = data || [];
   renderComments();
 }
+let openReplies = new Set(), replyingTo = null;
+function commentHtml(c, isReply) {
+  const mine = user && c.user_id === user.id;
+  const canDel = mine || isOwner();
+  const byUploader = video.user_id && c.user_id === video.user_id;
+  return `<div class="c${isReply ? ' rp' : ''}">${avatarHtml(c.author_name, '', c.user_id)}<div class="cmain">
+    <div class="chead"><b>${esc(c.author_name || '익명')}</b>${byUploader ? '<span class="own">올린 사람</span>' : ''}<span>${ago(c.created_at)}</span>
+    ${canDel ? '<button class="cdel" onclick="deleteComment(' + Number(c.id) + ',' + (isReply ? 'true' : 'false') + ')">삭제</button>' : ''}</div>
+    <div class="cbody">${linkify(c.body)}</div>
+    ${isReply ? '' : '<div class="cact"><button onclick="openReply(' + Number(c.id) + ')">답글</button></div><div id="rf' + Number(c.id) + '"></div>'}
+    ${isReply ? '' : repliesHtml(c)}
+  </div></div>`;
+}
+function repliesHtml(c) {
+  const rs = comments.filter(x => x.parent_id === c.id).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  if (!rs.length) return '';
+  const open = openReplies.has(c.id);
+  return '<button class="rtoggle" onclick="toggleReplies(' + Number(c.id) + ')">' + (open ? '▲ 답글 숨기기' : '▼ 답글 ' + rs.length + '개 보기') + '</button>' +
+    (open ? '<div class="rlist">' + rs.map(r => commentHtml(r, true)).join('') + '</div>' : '');
+}
 function renderComments() {
   $('cCount').textContent = comments.length ? comments.length : '';
-  if (!comments.length) { $('cList').innerHTML = '<div class="state" style="padding:2rem 0">첫 댓글을 남겨보세요</div>'; return; }
-  $('cList').innerHTML = comments.map(c => {
-    const mine = user && c.user_id === user.id;
-    const canDel = mine || isOwner();
-    const byUploader = video.user_id && c.user_id === video.user_id;
-    return `<div class="c"><div class="chead"><b>${esc(c.author_name || '익명')}</b>${byUploader ? '<span class="own">올린 사람</span>' : ''}<span>${ago(c.created_at)}</span>
-      ${canDel ? '<button class="cdel" onclick="deleteComment(' + Number(c.id) + ')">삭제</button>' : ''}</div>
-      <div class="cbody">${esc(c.body)}</div></div>`;
-  }).join('');
+  const tops = comments.filter(c => !c.parent_id);
+  if (!tops.length) { $('cList').innerHTML = '<div class="state" style="padding:2rem 0">첫 댓글을 남겨보세요</div>'; return; }
+  $('cList').innerHTML = tops.map(c => commentHtml(c, false)).join('');
+  if (replyingTo) showReplyForm(replyingTo, false);
+}
+function toggleReplies(id) {
+  if (openReplies.has(id)) openReplies.delete(id); else openReplies.add(id);
+  renderComments();
+}
+function openReply(id) {
+  if (!user) { openAuth('login', '답글을 쓰려면 로그인이 필요해요.'); return; }
+  replyingTo = id;
+  renderComments();
+  showReplyForm(id, true);
+}
+function showReplyForm(id, focus) {
+  const box = $('rf' + id); if (!box) return;
+  box.innerHTML = '<div class="rform"><textarea id="rBody" maxlength="1000" placeholder="답글 추가..."></textarea><div id="rMsg" class="msg" style="margin-top:4px"></div>' +
+    '<div class="row"><button class="btn ghost sm" onclick="cancelReply()">취소</button><button id="rBtn" class="btn sm" onclick="postReply(' + id + ')">답글</button></div></div>';
+  if (focus) $('rBody').focus();
+}
+function cancelReply() { replyingTo = null; renderComments(); }
+async function postReply(parentId) {
+  const ta = $('rBody'), msg = $('rMsg'), btn = $('rBtn');
+  const body = ta.value.trim();
+  msg.textContent = '';
+  if (!body) { msg.textContent = '답글 내용을 입력해주세요.'; return; }
+  btn.disabled = true;
+  try {
+    const { error } = await sb.from('comments').insert({ video_id: video.id, body, parent_id: parentId });
+    if (error) throw error;
+    replyingTo = null; openReplies.add(parentId);
+    await loadComments();
+  } catch (e) {
+    const m = (e && e.message) || '';
+    msg.textContent = /parent_id|schema cache|column/i.test(m) ? '답글 설정(SQL)이 아직 적용되지 않았어요.'
+      : /row-level security/i.test(m) ? '권한이 없어요. 다시 로그인해주세요.' : '답글을 달지 못했어요. ' + m;
+    btn.disabled = false;
+  }
 }
 function renderCForm() {
   const f = $('cForm'); if (!f) return;
@@ -493,8 +578,8 @@ async function postComment() {
   }
   btn.disabled = false;
 }
-async function deleteComment(id) {
-  if (!confirm('이 댓글을 삭제할까요?')) return;
+async function deleteComment(id, isReply) {
+  if (!confirm(isReply ? '이 답글을 삭제할까요?' : '이 댓글을 삭제할까요? 달린 답글도 함께 사라져요.')) return;
   const { data, error } = await sb.from('comments').delete().eq('id', id).select();
   if (error || !data || data.length === 0) { toast('삭제하지 못했어요.'); return; }
   await loadComments();
@@ -536,7 +621,7 @@ async function loadProfiles() {
   if (error || !data) return;
   prof = {}; data.forEach(r => { prof[r.user_id] = Number(r.avatar_v); });
   renderUser();
-  if (video) { const el = document.querySelector('.vmeta .avatar'); if (el) el.outerHTML = avatarHtml(video.uploader_name, '', video.user_id); }
+  if (video) { const el = document.querySelector('.vmeta .avatar'); if (el) el.outerHTML = avatarHtml(video.uploader_name, '', video.user_id); if ($('cList') && comments.length) renderComments(); }
 }
 function fmtCount(n) {
   n = Number(n) || 0;
