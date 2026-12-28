@@ -79,6 +79,13 @@
   .vmeta .avatar{width:40px;height:40px;font-size:18px;}
   .vmeta b{color:var(--text);font-weight:500;font-size:16px;}
   .vmeta .sub{color:var(--text2);font-size:14px;}
+  .vmeta a.chl{text-decoration:none;}
+  .vmeta a.chl:hover b{text-decoration:underline;}
+  .vmeta .subcount{color:var(--text2);font-size:12px;}
+  .subbtn{height:36px;padding:0 16px;border-radius:18px;border:none;background:var(--text);color:#0f0f0f;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;margin-left:12px;}
+  .subbtn:hover{background:#d9d9d9;}
+  .subbtn.on{background:var(--bg3);color:var(--text);}
+  .subbtn.on:hover{background:var(--hover);}
   .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}
   .pill{display:inline-flex;align-items:center;gap:6px;height:36px;background:var(--bg3);border:none;color:var(--text);border-radius:18px;padding:0 16px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s;}
   .pill:hover{background:var(--hover);}
@@ -257,7 +264,7 @@ function renderVideo() {
     <div class="player"><video id="vid" controls playsinline preload="metadata"
       ${v.thumb_path ? 'poster="' + esc(pub(v.thumb_path)) + '"' : ''} src="${esc(pub(v.video_path))}"></video></div>
     <h1>${esc(v.title)}</h1>
-    <div class="vmeta">${avatarHtml(v.uploader_name, '', v.user_id)}<div><b>${esc(v.uploader_name || '익명')}</b><div class="sub">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div></div></div>
+    <div class="vmeta">${avatarHtml(v.uploader_name, '', v.user_id)}<div><a class="chl" href="index.html?channel=${esc(v.user_id || '')}"><b>${esc(v.uploader_name || '익명')}</b></a><div class="subcount" id="subCount"></div><div class="sub">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div></div><button id="subBtn" class="subbtn" style="display:none" onclick="toggleSub()"></button></div>
     <div class="bar">
       <button id="likeBtn" class="pill" onclick="toggleLike()"></button>
       <button class="pill" onclick="share()">🔗 공유</button>
@@ -274,7 +281,7 @@ function renderVideo() {
   $('vid').onerror = () => {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
-  renderLike(); renderOwnerButtons(); renderCForm();
+  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub();
 }
 
 function renderOwnerButtons() {
@@ -283,6 +290,48 @@ function renderOwnerButtons() {
 }
 
 /* ---------- 좋아요 ---------- */
+/* ---------- 구독 ---------- */
+let subscribed = false, subCount = null, subBusy = false;
+async function loadSub() {
+  subscribed = false;
+  if (!video || !video.user_id) return renderSub();
+  const c = await sb.rpc('channel_sub_count', { cid: video.user_id });
+  subCount = (!c.error && typeof c.data === 'number') ? c.data : null;
+  if (user && user.id !== video.user_id) {
+    const { data, error } = await sb.from('subscriptions').select('channel_id').eq('channel_id', video.user_id).maybeSingle();
+    if (!error && data) subscribed = true;
+  }
+  renderSub();
+}
+function renderSub() {
+  const b = $('subBtn'); if (!b || !video) return;
+  const own = user && user.id === video.user_id;
+  b.style.display = (own || !video.user_id) ? 'none' : '';
+  b.textContent = subscribed ? '구독중' : '구독';
+  b.classList.toggle('on', subscribed);
+  const sc = $('subCount'); if (sc) sc.textContent = subCount === null ? '' : '구독자 ' + fmtCount(subCount) + '명';
+}
+async function toggleSub() {
+  if (!video) return;
+  if (!user) { openAuth('login', '구독하려면 로그인이 필요해요.'); return; }
+  if (user.id === video.user_id || subBusy) return;
+  subBusy = true;
+  const was = subscribed;
+  subscribed = !was;
+  if (subCount !== null) subCount += was ? -1 : 1;
+  renderSub();
+  try {
+    const r = was ? await sb.from('subscriptions').delete().eq('channel_id', video.user_id) : await sb.from('subscriptions').insert({ channel_id: video.user_id });
+    if (r.error && r.error.code !== '23505') throw r.error;
+    toast(was ? '구독을 취소했어요.' : '구독했어요!');
+  } catch (e) {
+    subscribed = was; if (subCount !== null) subCount += was ? 1 : -1; renderSub();
+    const m = (e && e.message) || String(e);
+    toast(/schema cache|relation|policy|row-level|does not exist/i.test(m) ? '구독 설정(SQL)이 아직 안 돼 있어요. 안내대로 SQL을 실행해주세요.' : '실패했어요: ' + m);
+  }
+  subBusy = false;
+}
+
 async function loadMyLike() {
   liked = false;
   if (user && video) {
@@ -554,7 +603,7 @@ sb.auth.onAuthStateChange((_evt, session) => {
   // 로그인/로그아웃이 바뀌면 화면의 버튼들을 다시 맞춘다 (콜백 안에서 바로 통신하지 않는다)
   setTimeout(() => {
     if (!video) return;
-    renderOwnerButtons(); renderCForm(); renderComments(); loadMyLike();
+    renderOwnerButtons(); renderCForm(); renderComments(); loadMyLike(); loadSub();
   }, 0);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });

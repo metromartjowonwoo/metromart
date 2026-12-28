@@ -89,6 +89,19 @@
   .nav-item:hover{background:var(--bg3);}
   .nav-item.on{background:var(--bg3);font-weight:500;}
   .nav-item svg{width:24px;height:24px;fill:currentColor;flex-shrink:0;}
+  .nav-item.sub{gap:12px;}
+  .nav-item.sub .avatar{width:24px;height:24px;font-size:12px;}
+  .nav-item.sub .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .nav-item.more{color:var(--text);}
+  .nav-item.more svg{width:24px;height:24px;}
+  .subbtn{height:36px;padding:0 16px;border-radius:18px;border:none;background:var(--text);color:#0f0f0f;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;}
+  .subbtn:hover{background:#d9d9d9;}
+  .subbtn.on{background:var(--bg3);color:var(--text);}
+  .subbtn.on:hover{background:var(--hover);}
+  .chhead{display:flex;align-items:center;gap:14px;width:100%;}
+  .chhead .avatar{width:48px;height:48px;font-size:22px;}
+  .chhead .cn{font-size:20px;font-weight:500;}
+  .chhead .cs{font-size:13px;color:var(--text2);font-weight:400;display:block;}
   .nav-sep{height:1px;background:var(--border);margin:12px 0;}
   .nav-title{font-size:16px;font-weight:500;padding:6px 12px 8px;}
   .login-box{padding:6px 12px 4px;font-size:14px;color:var(--text);line-height:1.6;}
@@ -236,10 +249,18 @@
   <button class="nav-item" data-nav="today" onclick="go('all','today')"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg>오늘 올라온 영상</button>
   <button class="nav-item" data-nav="likes" onclick="go('all','likes')"><svg viewBox="0 0 24 24"><path d="M18.77 11h-4.23l1.52-4.94C16.38 5.03 15.54 4 14.38 4c-.58 0-1.14.24-1.52.65L7 11H3v10h4h1h9.43c1.06 0 1.98-.67 2.19-1.61l1.34-6c.27-1.21-.69-2.39-1.19-2.39zM7 20H4v-8h3v8zm12.98-6.83l-1.34 6c-.1.48-.6.83-1.21.83H8v-8.61l5.6-6.06c.19-.21.48-.33.78-.33.26 0 .5.11.63.3.07.1.15.26.09.47l-1.52 4.94-.4 1.29h5.4c.35 0 .72.46.6.97z"/></svg>좋아요 많은 영상</button>
 
+  <button class="nav-item" data-nav="subs" onclick="go('subs','latest')"><svg viewBox="0 0 24 24"><path d="M10 18v-6l5 3-5 3zm7-15H7v1h10V3zm3 3H4v1h16V6zm2 3H2v12h20V9zM3 10h18v10H3V10z"/></svg>구독</button>
+
   <div class="nav-sep"></div>
   <div class="nav-title">내 활동</div>
   <button class="nav-item" data-nav="mine" onclick="go('mine','latest')"><svg viewBox="0 0 24 24"><path d="M10 8l6 4-6 4V8zm11-5H3v18h18V3zm-1 17H4V4h16v16z" style="display:none"/><path d="M4 6h16v2H4zm2-4h12v2H6zm14 8H4a2 2 0 00-2 2v8a2 2 0 002 2h16a2 2 0 002-2v-8a2 2 0 00-2-2zm-10 9v-6l5 3-5 3z"/></svg>내 영상</button>
   <button class="nav-item" data-nav="liked" onclick="go('liked','latest')"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>좋아요한 영상</button>
+
+  <div id="subSection" style="display:none">
+    <div class="nav-sep"></div>
+    <div class="nav-title">구독</div>
+    <div id="subList"></div>
+  </div>
 
   <div id="sideLogin">
     <div class="nav-sep"></div>
@@ -340,7 +361,11 @@ let loadError = null;
 let busy = false;
 let user = null;
 let likedIds = new Set();
-const view = { source: 'all', sort: 'latest', q: '' };
+const view = { source: 'all', sort: 'latest', q: '', channel: null };
+let subs = [];
+let subsOpen = false;
+let subBusy = false;
+const SUB_SHOW = 5;
 
 /* ---------- 도우미 ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -453,6 +478,8 @@ function currentList() {
   let list = videos.slice();
   if (view.source === 'mine') list = list.filter(v => user && v.user_id === user.id);
   if (view.source === 'liked') list = list.filter(v => likedIds.has(Number(v.id)));
+  if (view.source === 'subs') list = list.filter(v => subs.includes(v.user_id));
+  if (view.source === 'channel') list = list.filter(v => v.user_id === view.channel);
   if (view.q) {
     const q = view.q.toLowerCase();
     list = list.filter(v => (v.title || '').toLowerCase().includes(q) || (v.description || '').toLowerCase().includes(q) || (v.uploader_name || '').toLowerCase().includes(q));
@@ -468,6 +495,8 @@ const ICON_VIDEO = '<svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 00-1-1H4a
 function emptyHtml() {
   if (view.q) return '<div class="empty">' + ICON_VIDEO + '<div class="big">검색 결과가 없어요</div><div>다른 검색어로 다시 찾아보세요.</div></div>';
   if (view.source === 'mine') return '<div class="empty">' + ICON_VIDEO + '<div class="big">아직 올린 영상이 없어요</div><div>첫 영상을 올려보세요.</div><button class="pill" onclick="openUpload()">영상 업로드</button></div>';
+  if (view.source === 'subs') return '<div class="empty">' + ICON_VIDEO + '<div class="big">' + (subs.length ? '구독한 채널의 영상이 아직 없어요' : '구독한 채널이 없어요') + '</div><div>' + (subs.length ? '새 영상이 올라오면 여기에 보여요.' : '영상 페이지에서 구독 버튼을 눌러보세요.') + '</div></div>';
+  if (view.source === 'channel') return '<div class="empty">' + ICON_VIDEO + '<div class="big">이 채널의 영상이 없어요</div></div>';
   if (view.source === 'liked') return '<div class="empty">' + ICON_VIDEO + '<div class="big">좋아요한 영상이 없어요</div><div>마음에 드는 영상에 하트를 눌러보세요.</div></div>';
   if (view.sort === 'today') return '<div class="empty">' + ICON_VIDEO + '<div class="big">오늘 올라온 영상이 없어요</div><div>첫 번째로 올려볼까요?</div><button class="pill" onclick="openUpload()">영상 업로드</button></div>';
   return '<div class="empty">' + ICON_VIDEO + '<div class="big">아직 영상이 없어요</div><div>첫 번째 영상을 올려보세요.</div><button class="pill" onclick="openUpload()">영상 업로드</button></div>';
@@ -477,14 +506,23 @@ function syncNav() {
   let key = 'home';
   if (view.source === 'mine') key = 'mine';
   else if (view.source === 'liked') key = 'liked';
+  else if (view.source === 'subs') key = 'subs';
+  else if (view.source === 'channel') key = 'ch:' + view.channel;
   else key = { latest: 'home', popular: 'popular', today: 'today', likes: 'likes' }[view.sort];
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key));
   document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === view.sort));
   const head = document.getElementById('resultHead');
-  const titles = { mine: '내 영상', liked: '좋아요한 영상' };
+  const titles = { mine: '내 영상', liked: '좋아요한 영상', subs: '구독한 채널의 영상' };
   if (view.q) {
     head.style.display = 'flex';
     head.innerHTML = '<b style="font-weight:500">‘' + esc(view.q) + '’ 검색 결과</b><span id="rcount"></span><button onclick="clearSearch(true)">지우기</button>';
+  } else if (view.source === 'channel') {
+    const nm = channelName(view.channel);
+    const mine = user && user.id === view.channel;
+    const on = subs.includes(view.channel);
+    head.style.display = 'flex';
+    head.innerHTML = '<div class="chhead">' + avatarHtml(nm, '', view.channel) + '<div style="flex:1;min-width:0"><span class="cn">' + esc(nm) + '</span><span class="cs" id="rcount"></span></div>' +
+      (mine ? '' : '<button class="subbtn' + (on ? ' on' : '') + '" onclick="toggleSub(\'' + esc(view.channel) + '\')">' + (on ? '구독중' : '구독') + '</button>') + '</div>';
   } else if (titles[view.source]) {
     head.style.display = 'flex';
     head.innerHTML = '<b style="font-weight:500">' + titles[view.source] + '</b><span id="rcount"></span>';
@@ -494,6 +532,7 @@ function syncNav() {
 }
 
 function render() {
+  renderSubs();
   syncNav();
   const grid = document.getElementById('grid');
   if (!loaded) return;
@@ -523,13 +562,63 @@ function render() {
 }
 
 /* ---------- 이동·검색·메뉴 ---------- */
-function go(source, sort) {
-  if ((source === 'mine' || source === 'liked') && !user) {
-    openAuth('login', source === 'mine' ? '내 영상을 보려면 로그인이 필요해요.' : '좋아요한 영상을 보려면 로그인이 필요해요.');
+function channelName(uid) {
+  const v = videos.find(x => x.user_id === uid);
+  return v ? (v.uploader_name || '익명') : '채널';
+}
+function renderSubs() {
+  const sec = document.getElementById('subSection');
+  if (!user) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  const list = subs.map(uid => ({ uid, name: channelName(uid) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const box = document.getElementById('subList');
+  if (!list.length) { box.innerHTML = '<div class="side-foot">구독한 채널이 없어요.</div>'; return; }
+  const shown = subsOpen ? list : list.slice(0, SUB_SHOW);
+  let h = shown.map(c => '<button class="nav-item sub" data-nav="ch:' + esc(c.uid) + '" title="' + esc(c.name) + '" onclick="go(\'channel\',\'latest\',\'' + esc(c.uid) + '\')">' + avatarHtml(c.name, '', c.uid) + '<span class="nm">' + esc(c.name) + '</span></button>').join('');
+  if (list.length > SUB_SHOW) {
+    h += subsOpen
+      ? '<button class="nav-item more" onclick="toggleSubs()"><svg viewBox="0 0 24 24"><path d="M18.4 14.6L12 8.2l-6.4 6.4-1.2-1.2L12 5.8l7.6 7.6z"/></svg>간략히 보기</button>'
+      : '<button class="nav-item more" onclick="toggleSubs()"><svg viewBox="0 0 24 24"><path d="M5.6 9.4L12 15.8l6.4-6.4 1.2 1.2L12 18.2l-7.6-7.6z"/></svg>' + (list.length - SUB_SHOW) + '개 더보기</button>';
+  }
+  box.innerHTML = h;
+}
+function toggleSubs() { subsOpen = !subsOpen; renderSubs(); syncNav(); }
+
+async function loadSubs() {
+  subs = [];
+  if (user) {
+    const { data, error } = await sb.from('subscriptions').select('channel_id');
+    if (!error && data) subs = data.map(r => r.channel_id);
+  }
+  render();
+}
+async function toggleSub(uid) {
+  if (!user) { openAuth('login', '구독하려면 로그인이 필요해요.'); return; }
+  if (!uid || uid === user.id || subBusy) return;
+  subBusy = true;
+  const was = subs.includes(uid);
+  subs = was ? subs.filter(x => x !== uid) : subs.concat(uid);
+  render();
+  try {
+    const r = was ? await sb.from('subscriptions').delete().eq('channel_id', uid) : await sb.from('subscriptions').insert({ channel_id: uid });
+    if (r.error && !(r.error.code === '23505')) throw r.error;
+    toast(was ? '구독을 취소했어요.' : '구독했어요!');
+  } catch (e) {
+    subs = was ? subs.concat(uid) : subs.filter(x => x !== uid);
+    render();
+    const m = (e && e.message) || String(e);
+    toast(/schema cache|relation|policy|row-level|does not exist/i.test(m) ? '구독 설정(SQL)이 아직 안 돼 있어요. 안내대로 SQL을 실행해주세요.' : '실패했어요: ' + m);
+  }
+  subBusy = false;
+}
+
+function go(source, sort, ch) {
+  if ((source === 'mine' || source === 'liked' || source === 'subs') && !user) {
+    openAuth('login', source === 'mine' ? '내 영상을 보려면 로그인이 필요해요.' : source === 'liked' ? '좋아요한 영상을 보려면 로그인이 필요해요.' : '구독한 채널을 보려면 로그인이 필요해요.');
     closeSide();
     return;
   }
-  view.source = source; view.sort = sort;
+  view.source = source; view.sort = sort; view.channel = ch || null;
   closeSide();
   window.scrollTo(0, 0);
   render();
@@ -537,7 +626,7 @@ function go(source, sort) {
 function setSort(s) { view.sort = s; render(); }
 function goHome(e) {
   if (e) e.preventDefault();
-  view.source = 'all'; view.sort = 'latest';
+  view.source = 'all'; view.sort = 'latest'; view.channel = null;
   clearSearch(false);
   window.scrollTo(0, 0);
   render();
@@ -842,7 +931,7 @@ async function removeAvatar() {
 
 async function logout() {
   await sb.auth.signOut();
-  if (view.source === 'mine' || view.source === 'liked') view.source = 'all';
+  if (view.source === 'mine' || view.source === 'liked' || view.source === 'subs') view.source = 'all';
 }
 
 function setUser(u) {
@@ -850,8 +939,9 @@ function setUser(u) {
   user = u;
   renderUser();
   if (changed) {
-    if (!user && (view.source === 'mine' || view.source === 'liked')) view.source = 'all';
+    if (!user && (view.source === 'mine' || view.source === 'liked' || view.source === 'subs')) view.source = 'all';
     loadLikes();
+    loadSubs();
   }
 }
 sb.auth.getSession().then(({ data }) => setUser(data.session ? data.session.user : null));
@@ -863,6 +953,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeUploa
 (function init() {
   const p = new URLSearchParams(location.search).get('q');
   if (p) { document.getElementById('search').value = p; view.q = p.trim(); document.getElementById('clearBtn').classList.add('on'); }
+  const ch = new URLSearchParams(location.search).get('channel');
+  if (ch && /^[0-9a-f-]{36}$/i.test(ch)) { view.source = 'channel'; view.channel = ch; }
   renderUser();
   load();
 })();
