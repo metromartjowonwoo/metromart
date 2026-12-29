@@ -79,6 +79,31 @@
   .ntxt small{display:block;color:var(--text2);font-size:12px;margin-top:4px;}
   .nempty{padding:36px 20px;text-align:center;color:var(--text2);font-size:14px;line-height:1.7;}
   @media(max-width:700px){.npanel{position:fixed;right:8px;left:8px;top:52px;width:auto;}}
+  .plbox{margin-top:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);overflow:hidden;}
+  .plhead{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .plhead a{text-decoration:none;}
+  .plhead b{font-size:16px;font-weight:500;display:block;}
+  .plhead small{color:var(--text2);font-size:12px;}
+  .plauto{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;white-space:nowrap;}
+  .plauto input{accent-color:var(--accent);}
+  .plitems{max-height:320px;overflow-y:auto;}
+  .plitem{display:flex;gap:10px;align-items:center;padding:8px 12px;text-decoration:none;color:inherit;}
+  .plitem:hover{background:var(--bg3);}
+  .plitem.cur{background:var(--bg3);}
+  .plitem .no{width:20px;text-align:center;font-size:12px;color:var(--text2);flex-shrink:0;}
+  .plitem .th{width:96px;aspect-ratio:16/9;border-radius:6px;background:var(--bg);overflow:hidden;flex-shrink:0;}
+  .plitem .th img{width:100%;height:100%;object-fit:cover;display:block;}
+  .plitem .tx{min-width:0;font-size:13px;line-height:1.4;}
+  .plitem .tx b{font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;}
+  .plitem .tx small{color:var(--text2);font-size:12px;}
+  .plnav{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border);}
+  .plrow{display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;}
+  .modal .plrow input{width:18px;height:18px;padding:0;accent-color:var(--accent);flex-shrink:0;}
+  .plrow .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .plrow .lock{font-size:12px;color:var(--text2);}
+  .plnew{border-top:1px solid var(--border);margin-top:12px;padding-top:12px;}
+  .plnew .r{display:flex;gap:8px;margin-top:8px;}
+  .plnew select{background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:0 8px;font:inherit;font-size:13px;}
   .btn{background:var(--accent);color:#fff;border:none;border-radius:18px;height:36px;padding:0 18px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap;display:inline-flex;align-items:center;}
   .btn:hover{background:var(--accent2);}
   .btn:disabled{opacity:.5;cursor:not-allowed;}
@@ -203,6 +228,19 @@
 </header>
 
 <main id="main"><div class="state">불러오는 중...</div></main>
+<div id="plOverlay" class="overlay" onclick="if(event.target===this)closeSave()">
+  <div class="modal">
+    <h2>재생목록에 저장</h2>
+    <div id="plList"></div>
+    <div class="plnew">
+      <label style="margin-top:0">새 재생목록</label>
+      <input id="plTitle" type="text" maxlength="100" placeholder="재생목록 이름"/>
+      <div class="r"><select id="plPub"><option value="1">공개</option><option value="0">비공개</option></select><button class="btn sm" id="plMake" onclick="makeList()">만들고 저장</button></div>
+    </div>
+    <div id="plMsg" class="msg"></div>
+    <div class="actions"><button class="btn" onclick="closeSave()">완료</button></div>
+  </div>
+</div>
 <div id="toast"></div>
 <input id="thumbFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="changeThumb(this.files[0]);this.value=''"/>
 
@@ -302,11 +340,13 @@ function renderVideo() {
   $('main').innerHTML = `
     <div class="player"><video id="vid" controls playsinline preload="metadata"
       ${v.thumb_path ? 'poster="' + esc(pub(v.thumb_path)) + '"' : ''} src="${esc(pub(v.video_path))}"></video></div>
+    <div id="plBoxWrap"></div>
     <h1>${esc(v.title)}</h1>
     <div class="vmeta">${avatarHtml(v.uploader_name, '', v.user_id)}<div><a class="chl" href="index.html?channel=${esc(v.user_id || '')}"><b>${esc(v.uploader_name || '익명')}</b></a><div class="subcount" id="subCount"></div></div><button id="subBtn" class="subbtn" style="display:none" onclick="toggleSub()"></button></div>
     <div class="bar">
       <button id="likeBtn" class="pill" onclick="toggleLike()"></button>
       <button class="pill" onclick="share()">🔗 공유</button>
+      <button id="saveBtn" class="pill" onclick="openSave()">＋ 저장</button>
       <button id="thumbBtn" class="pill" style="display:none" onclick="$('thumbFile').click()">🖼 썸네일 변경</button>
       <button id="delBtn" class="pill danger" style="display:none" onclick="deleteVideo()">삭제</button>
     </div>
@@ -321,7 +361,7 @@ function renderVideo() {
   $('vid').onerror = () => {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
-  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub();
+  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList();
   const db = $('dbody');
   if (db && db.scrollHeight > db.clientHeight + 2) $('dmore').style.display = '';
 }
@@ -344,6 +384,101 @@ function renderOwnerButtons() {
 }
 
 /* ---------- 좋아요 ---------- */
+/* ---------- 재생목록 ---------- */
+const listId = Number(new URLSearchParams(location.search).get('list')) || 0;
+let plData = null, plItems = [];
+const autoOn = () => { try { return localStorage.getItem('jojoa_autoplay') !== '0'; } catch (e) { return true; } };
+async function loadList() {
+  const wrap = $('plBoxWrap'); if (!wrap || !listId) return;
+  const pl = await sb.from('playlists').select('*').eq('id', listId).maybeSingle();
+  if (pl.error || !pl.data) return;
+  plData = pl.data;
+  const it = await sb.from('playlist_items').select('video_id,position,added_at,videos(id,title,thumb_path,uploader_name)')
+    .eq('playlist_id', listId).order('position').order('added_at').limit(500);
+  plItems = (it.data || []).filter(x => x.videos);
+  renderListBox();
+  const vid = $('vid');
+  if (new URLSearchParams(location.search).get('auto') === '1') { const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  vid.addEventListener('ended', () => { const n = nextItem(); if (n && autoOn()) goItem(n, true); });
+}
+const curIdx = () => plItems.findIndex(x => Number(x.video_id) === Number(video.id));
+function nextItem() { const i = curIdx(); return i >= 0 && i < plItems.length - 1 ? plItems[i + 1] : null; }
+function prevItem() { const i = curIdx(); return i > 0 ? plItems[i - 1] : null; }
+function goItem(x, auto) { location.href = 'watch.html?id=' + Number(x.video_id) + '&list=' + listId + (auto ? '&auto=1' : ''); }
+function renderListBox() {
+  const wrap = $('plBoxWrap'); if (!wrap || !plData) return;
+  const i = curIdx();
+  wrap.innerHTML = '<div class="plbox"><div class="plhead"><div style="min-width:0"><a href="playlist.html?id=' + Number(plData.id) + '"><b>' + esc(plData.title) + '</b></a><small>' + esc(plData.owner_name || '') + ' • ' + (i >= 0 ? (i + 1) + ' / ' : '') + plItems.length + '</small></div>' +
+    '<label class="plauto"><input type="checkbox" ' + (autoOn() ? 'checked' : '') + ' onchange="try{localStorage.setItem(\'jojoa_autoplay\',this.checked?\'1\':\'0\')}catch(e){}"/>자동 재생</label></div>' +
+    '<div class="plitems">' + plItems.map((x, k) => '<a class="plitem' + (k === i ? ' cur' : '') + '" href="watch.html?id=' + Number(x.video_id) + '&list=' + listId + '"><span class="no">' + (k === i ? '▶' : k + 1) + '</span><span class="th">' +
+      (x.videos.thumb_path ? '<img src="' + esc(pub(x.videos.thumb_path)) + '" alt="" loading="lazy"/>' : '') + '</span><span class="tx"><b>' + esc(x.videos.title) + '</b><small>' + esc(x.videos.uploader_name || '익명') + '</small></span></a>').join('') + '</div>' +
+    '<div class="plnav"><button class="btn ghost sm" ' + (prevItem() ? '' : 'disabled') + ' onclick="goItem(prevItem())">◀ 이전</button><button class="btn ghost sm" ' + (nextItem() ? '' : 'disabled') + ' onclick="goItem(nextItem())">다음 ▶</button></div></div>';
+  const cur = wrap.querySelector('.plitem.cur'); if (cur) { const box = wrap.querySelector('.plitems'); box.scrollTop = cur.offsetTop - box.offsetTop - 8; }
+}
+
+/* 저장 창 */
+let myLists = [], inLists = new Set();
+function closeSave() { $('plOverlay').classList.remove('on'); }
+async function openSave() {
+  if (!user) { openAuth('login', '재생목록에 저장하려면 로그인이 필요해요.'); return; }
+  $('plMsg').textContent = ''; $('plTitle').value = '';
+  $('plOverlay').classList.add('on');
+  $('plList').innerHTML = '<div class="state" style="padding:16px">불러오는 중...</div>';
+  const r = await sb.from('playlists').select('id,title,is_public').eq('owner_id', user.id).order('created_at', { ascending: false }).limit(100);
+  if (r.error) {
+    $('plList').innerHTML = '';
+    $('plMsg').textContent = /schema cache|relation|does not exist/i.test(r.error.message || '') ? '재생목록 설정(SQL)이 아직 안 돼 있어요. 안내대로 SQL을 실행해주세요.' : '불러오지 못했어요. ' + (r.error.message || '');
+    return;
+  }
+  myLists = r.data || [];
+  inLists = new Set();
+  if (myLists.length) {
+    const m = await sb.from('playlist_items').select('playlist_id').eq('video_id', video.id).in('playlist_id', myLists.map(x => x.id));
+    if (!m.error && m.data) m.data.forEach(x => inLists.add(Number(x.playlist_id)));
+  }
+  renderSaveList();
+}
+function renderSaveList() {
+  $('plList').innerHTML = myLists.length ? myLists.map(l => '<label class="plrow"><input type="checkbox" ' + (inLists.has(Number(l.id)) ? 'checked' : '') + ' onchange="toggleInList(' + Number(l.id) + ',this)"/><span class="pt">' + esc(l.title) + '</span>' + (l.is_public ? '' : '<span class="lock">🔒 비공개</span>') + '</label>').join('')
+    : '<div style="color:var(--text2);font-size:14px;padding:8px 0">아직 재생목록이 없어요. 아래에서 만들어보세요.</div>';
+}
+async function toggleInList(id, cb) {
+  $('plMsg').textContent = '';
+  const want = cb.checked; cb.disabled = true;
+  try {
+    let r;
+    if (want) {
+      const c = await sb.from('playlist_items').select('position', { count: 'exact', head: true }).eq('playlist_id', id);
+      r = await sb.from('playlist_items').insert({ playlist_id: id, video_id: video.id, position: c.count || 0 });
+      if (r.error && r.error.code !== '23505') throw r.error;
+      inLists.add(id); toast('재생목록에 저장했어요.');
+    } else {
+      r = await sb.from('playlist_items').delete().eq('playlist_id', id).eq('video_id', video.id);
+      if (r.error) throw r.error;
+      inLists.delete(id); toast('재생목록에서 뺐어요.');
+    }
+  } catch (e) { cb.checked = !want; $('plMsg').textContent = '실패했어요. ' + ((e && e.message) || ''); }
+  cb.disabled = false;
+}
+async function makeList() {
+  const title = $('plTitle').value.trim(), msg = $('plMsg'), btn = $('plMake');
+  msg.textContent = '';
+  if (!title) { msg.textContent = '재생목록 이름을 입력해주세요.'; return; }
+  btn.disabled = true;
+  try {
+    const r = await sb.from('playlists').insert({ title, is_public: $('plPub').value === '1' }).select('id,title,is_public').single();
+    if (r.error) throw r.error;
+    const a = await sb.from('playlist_items').insert({ playlist_id: r.data.id, video_id: video.id, position: 0 });
+    if (a.error) throw a.error;
+    myLists.unshift(r.data); inLists.add(Number(r.data.id));
+    $('plTitle').value = ''; renderSaveList(); toast('새 재생목록에 저장했어요.');
+  } catch (e) {
+    const m = (e && e.message) || '';
+    msg.textContent = /schema cache|relation|does not exist|policy|row-level/i.test(m) ? '재생목록 설정(SQL)이 아직 안 돼 있어요. 안내대로 SQL을 실행해주세요.' : '만들지 못했어요. ' + m;
+  }
+  btn.disabled = false;
+}
+
 /* ---------- 구독 ---------- */
 let subscribed = false, subCount = null, subBusy = false;
 async function loadSub() {
@@ -614,6 +749,7 @@ function renderUser() {
     const name = displayName(user);
     box.innerHTML = '<button class="me avatar" style="background:' + avatarColor(name) + '" onclick="toggleMenu(event)" aria-label="내 계정">' + avatarInner(name, user.id) + '</button>' +
       '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name, '', user.id) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+      '<button onclick="location.href=\'playlists.html\'"><svg viewBox="0 0 24 24"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3-5-3z"/></svg>내 재생목록</button>' +
       '<button onclick="location.href=\'studio.html\'"><svg viewBox="0 0 24 24"><path d="M3 3v18h18v-2H5V3H3zm4 10h3v5H7v-5zm5-6h3v11h-3V7zm5 3h3v8h-3v-8z"/></svg>내 채널 통계</button>' +
       '<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M20 3v18H8v-1h11V4H8V3h12zm-8.9 12.1l.7.7 4.4-4.4L11.8 7l-.7.7 3.1 3.1H3v1h11.3l-3.2 3.3z"/></svg>로그아웃</button></div>';
   } else {
@@ -771,7 +907,7 @@ sb.auth.onAuthStateChange((_evt, session) => {
     renderOwnerButtons(); renderCForm(); renderComments(); loadMyLike(); loadSub();
   }, 0);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); closeSave(); } });
 
 (async function init() {
   const { data } = await sb.auth.getSession();
