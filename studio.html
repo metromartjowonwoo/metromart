@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>내 채널 통계 - jojoa 동영상</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --font:"Roboto","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;
+    --bg:#0f0f0f; --bg2:#181818; --bg3:#272727; --hover:#3f3f3f;
+    --border:rgba(255,255,255,0.1); --border2:rgba(255,255,255,0.2);
+    --text:#f1f1f1; --text2:#aaaaaa; --text3:#717171;
+    --accent:#7b6ef6; --accent2:#a78bfa; --green:#34d399; --red:#f87171;
+    --top:56px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.4;}
+  button{font-family:inherit;color:inherit;}
+  a{color:inherit;}
+  header{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--bg);}
+  .h-left{display:flex;align-items:center;min-width:0;}
+  .h-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .logo{display:flex;align-items:center;gap:4px;text-decoration:none;color:var(--text);letter-spacing:-0.5px;padding-right:8px;}
+  .logo-mark{width:30px;height:21px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;}
+  .logo-mark svg{width:10px;height:10px;fill:#fff;margin-left:1px;}
+  .logo b{font-size:20px;font-weight:700;margin-left:2px;}
+  .logo small{font-size:10px;color:var(--text2);align-self:flex-start;margin:7px 0 0 2px;letter-spacing:0;font-weight:500;}
+  .tsearch{flex:0 1 640px;display:flex;min-width:0;}
+  .tsearch .box{flex:1;min-width:0;display:flex;align-items:center;height:40px;border:1px solid var(--border2);border-right:none;border-radius:40px 0 0 40px;padding:0 4px 0 16px;background:var(--bg);}
+  .tsearch .box:focus-within{border-color:var(--accent2);}
+  .tsearch input{flex:1;min-width:0;height:100%;background:none;border:none;outline:none;color:var(--text);font:inherit;font-size:16px;}
+  .tsearch input::placeholder{color:var(--text3);}
+  .tsearch input[type=search]{-webkit-appearance:none;appearance:none;}
+  .tsearch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
+  .tsearch .go{width:64px;height:40px;border:1px solid var(--border2);border-radius:0 40px 40px 0;background:var(--bg3);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .tsearch .go:hover{background:var(--hover);}
+  .tsearch .go svg{width:24px;height:24px;fill:currentColor;}
+  .hpill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:18px;border:none;background:var(--bg3);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none;}
+  .hpill:hover{background:var(--hover);}
+  .hpill svg{width:22px;height:22px;fill:currentColor;margin-left:-4px;}
+  .hpill.signin{background:transparent;border:1px solid var(--border2);color:var(--accent2);padding:0 15px;}
+  .hpill.signin:hover{background:rgba(167,139,250,.14);}
+  .avatar{position:relative;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;flex-shrink:0;user-select:none;text-transform:uppercase;}
+  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .me{width:32px;height:32px;font-size:15px;border:none;cursor:pointer;}
+  #userArea{position:relative;display:flex;align-items:center;}
+  .menu{position:absolute;right:0;top:44px;width:280px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.6);padding:8px 0;display:none;z-index:80;}
+  .menu.on{display:block;}
+  .menu .who{display:flex;align-items:center;gap:14px;padding:12px 16px 14px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+  .menu .who .avatar{width:40px;height:40px;font-size:18px;}
+  .menu .who div{min-width:0;}
+  .menu .who b{display:block;font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .menu .who span{display:block;color:var(--text2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .menu button{width:100%;display:flex;align-items:center;gap:16px;padding:0 16px;height:40px;background:none;border:none;font:inherit;font-size:14px;cursor:pointer;text-align:left;}
+  .menu button:hover{background:var(--bg3);}
+  .menu button svg{width:24px;height:24px;fill:currentColor;}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:18px;height:36px;padding:0 18px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap;display:inline-flex;align-items:center;}
+  .btn:hover{background:var(--accent2);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--text);}
+  .btn.ghost:hover{background:var(--bg3);}
+  .btn.sm{height:34px;padding:0 16px;font-size:14px;}
+  .msg{font-size:13px;color:var(--red);margin-top:12px;min-height:1em;line-height:1.6;}
+  .msg.ok{color:var(--green);}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#323232;color:var(--text);padding:12px 20px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:300;max-width:90vw;text-align:center;}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;}
+  .overlay.on{display:flex;}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;padding:24px;max-height:92vh;overflow-y:auto;}
+  .modal h2{font-weight:500;font-size:20px;margin-bottom:16px;}
+  label{display:block;font-size:13px;color:var(--text2);margin:16px 0 6px;}
+  .modal input{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;color:var(--text);font:inherit;font-size:14px;outline:none;}
+  .modal input:focus{border-color:var(--accent2);}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:24px;}
+  .tabs{display:flex;gap:4px;margin-bottom:16px;background:var(--bg);border-radius:10px;padding:4px;}
+  .tab{flex:1;text-align:center;padding:8px;border-radius:8px;font-size:14px;color:var(--text2);cursor:pointer;}
+  .tab.on{background:var(--accent);color:#fff;font-weight:500;}
+  .note{font-size:13px;color:var(--accent2);background:rgba(123,110,246,.12);border-radius:8px;padding:10px 14px;margin-bottom:16px;line-height:1.6;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+    header{padding:0 8px;gap:4px;}
+    .logo small{display:none;}
+    .logo b{font-size:18px;}
+    .tsearch{flex:1;}
+    .tsearch .go{width:44px;}
+    .tsearch .box{padding-left:12px;}
+    .hpill.signin{padding:0 10px;font-size:13px;}
+    .hpill.signin svg{display:none;}
+    .menu{position:fixed;right:8px;top:52px;width:calc(100vw - 16px);max-width:320px;}
+
+  main{max-width:1100px;margin:0 auto;padding:calc(var(--top) + 24px) 24px 80px;}
+  h1{font-size:24px;font-weight:700;margin-bottom:4px;}
+  .sub-h{color:var(--text2);font-size:14px;margin-bottom:20px;}
+  .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0;}
+  .card .k{font-size:13px;color:var(--text2);}
+  .card .v{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:-0.5px;}
+  .card .v small{font-size:13px;font-weight:400;color:var(--text2);margin-left:2px;}
+  .panel{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px;}
+  .ph{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .ph h2{font-size:16px;font-weight:500;}
+  .seg{display:inline-flex;background:var(--bg3);border-radius:8px;padding:3px;gap:2px;}
+  .seg button{border:none;background:none;font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;cursor:pointer;color:var(--text2);}
+  .seg button.on{background:var(--text);color:#0f0f0f;font-weight:500;}
+  .total{font-size:28px;font-weight:700;letter-spacing:-0.5px;}
+  .total small{font-size:13px;font-weight:400;color:var(--text2);margin-left:6px;}
+  #chart{width:100%;height:220px;display:block;margin-top:8px;}
+  #chart text{fill:#aaaaaa;font-size:11px;font-family:inherit;}
+  #chart .grid{stroke:rgba(255,255,255,.08);stroke-width:1;}
+  #chart rect.bar{fill:#7b6ef6;}
+  #chart rect.bar:hover{fill:#a78bfa;}
+  #chart rect.hit{fill:transparent;}
+  #chart rect.hit:hover + rect.bar,#chart g:hover rect.bar{fill:#a78bfa;}
+  .warn{font-size:13px;color:var(--accent2);background:rgba(123,110,246,.12);border-radius:8px;padding:10px 14px;line-height:1.6;margin-top:10px;}
+  select{background:var(--bg3);color:var(--text);border:none;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) 90px 90px 90px 110px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border);}
+  .row.head{border-top:none;color:var(--text2);font-size:12px;padding-top:0;}
+  .row .n{text-align:right;font-variant-numeric:tabular-nums;}
+  .vrow{display:flex;gap:12px;align-items:center;min-width:0;text-decoration:none;color:inherit;}
+  .vrow .t{width:120px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--bg3);flex-shrink:0;}
+  .vrow .t img{width:100%;height:100%;object-fit:cover;display:block;}
+  .vrow .ti{min-width:0;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;}
+  .vrow:hover .ti{text-decoration:underline;}
+  .row .lbl{display:none;}
+  .state{text-align:center;padding:80px 16px;color:var(--text2);line-height:1.8;}
+  .state .big{font-size:22px;font-weight:500;color:var(--text);margin-bottom:8px;}
+  .state .btn{margin-top:16px;text-decoration:none;}
+  @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr);}.cards .card:last-child{grid-column:span 2;}}
+  @media(max-width:700px){
+    header{padding:0 8px;} .logo small{display:none;} .logo b{font-size:18px;} .hpill.signin{padding:0 10px;font-size:13px;}
+    main{padding:calc(var(--top) + 16px) 12px 64px;}
+    .row.head{display:none;}
+    .row{grid-template-columns:repeat(3,1fr);gap:6px 8px;}
+    .row > .vrow{grid-column:1/-1;}
+    .row .n{text-align:left;font-size:13px;color:var(--text2);}
+    .row .lbl{display:inline;}
+    .vrow .t{width:96px;}
+    .menu{position:fixed;right:8px;top:52px;width:calc(100vw - 16px);max-width:320px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="h-left">
+    <a class="logo" href="index.html" aria-label="jojoa 동영상 홈">
+      <span class="logo-mark"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z"/></svg></span>
+      <b>jojoa</b><small>동영상</small>
+    </a>
+  </div>
+  <div class="h-right"><span id="userArea"></span></div>
+</header>
+
+<main id="main"><div class="state">불러오는 중...</div></main>
+<div id="toast"></div>
+
+<!-- auth modal -->
+<div id="authOverlay" class="overlay" onclick="if(event.target===this)closeAuth()">
+  <div class="modal">
+    <h2>jojoa 계정</h2>
+    <div id="authNote" class="note" style="display:none"></div>
+    <div class="tabs">
+      <div id="tabLogin" class="tab on" onclick="setAuthMode('login')">로그인</div>
+      <div id="tabSignup" class="tab" onclick="setAuthMode('signup')">회원가입</div>
+    </div>
+    <form id="authForm" onsubmit="event.preventDefault();submitAuth();">
+      <div id="nickWrap" style="display:none">
+        <label>닉네임 (영상과 댓글에 표시돼요)</label>
+        <input id="aNick" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="2~20자"/>
+      </div>
+      <label>이메일</label>
+      <input id="aEmail" name="email" type="email" autocomplete="username" placeholder="example@email.com"/>
+      <label>비밀번호</label>
+      <input id="aPw" name="password" type="password" autocomplete="current-password" placeholder="6자 이상"/>
+      <div id="authMsg" class="msg"></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" onclick="closeAuth()">취소</button>
+        <button id="authBtn" type="submit" class="btn">로그인</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<script>
+const SB_URL = 'https://xwqocchruvgeltcjxrbw.supabase.co';
+const SB_KEY = 'sb_publishable_4enpw36x57BlF7WK7J-gBA_rhwb-nT-';
+const BUCKET = 'videos';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const pub = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(t) {
+  const d = (Date.now() - new Date(t).getTime()) / 1000;
+  if (d < 60) return '방금 전';
+  if (d < 3600) return Math.floor(d / 60) + '분 전';
+  if (d < 86400) return Math.floor(d / 3600) + '시간 전';
+  if (d < 86400 * 7) return Math.floor(d / 86400) + '일 전';
+  if (d < 86400 * 30) return Math.floor(d / 86400 / 7) + '주 전';
+  if (d < 86400 * 365) return Math.floor(d / 86400 / 30) + '개월 전';
+  return Math.floor(d / 86400 / 365) + '년 전';
+}
+function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.round(b / 1024) + 'KB'; }
+let toastTimer;
+function toast(m) {
+  const t = $('toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600);
+}
+function isMissingTable(e) { return e && /could not find|does not exist|schema cache|PGRST20/i.test((e.message || '') + (e.code || '')); }
+
+
+
+let user = null;
+/* ---------- 로그인 ---------- */
+let authMode = 'login';
+function displayName(u) { return (u.user_metadata && u.user_metadata.name) || (u.email ? u.email.split('@')[0] : '회원'); }
+function renderUser() {
+  const box = $('userArea');
+  if (user) {
+    const name = displayName(user);
+    box.innerHTML = '<button class="me avatar" style="background:' + avatarColor(name) + '" onclick="toggleMenu(event)" aria-label="내 계정">' + avatarInner(name, user.id) + '</button>' +
+      '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name, '', user.id) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+      '<button onclick="location.href=\'index.html\'"><svg viewBox="0 0 24 24"><path d="M4 21V10.08l8-6.96 8 6.96V21h-6v-6h-4v6H4z"/></svg>홈</button>' +
+      '<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M20 3v18H8v-1h11V4H8V3h12zm-8.9 12.1l.7.7 4.4-4.4L11.8 7l-.7.7 3.1 3.1H3v1h11.3l-3.2 3.3z"/></svg>로그아웃</button></div>';
+  } else {
+    box.innerHTML = '<button class="hpill signin" onclick="openAuth(\'login\')">로그인</button>';
+  }
+}
+function toggleMenu(e) { if (e) e.stopPropagation(); const m = $('userMenu'); if (m) m.classList.toggle('on'); }
+document.addEventListener('click', e => { const m = $('userMenu'); if (m && m.classList.contains('on') && !m.contains(e.target)) m.classList.remove('on'); });
+let prof = {};
+function avatarColor(name) {
+  const n = String(name || '익명').trim() || '익명';
+  let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return ['#e5484d', '#e5793a', '#c9a227', '#2f9e6f', '#2b8fbf', '#5b6ee6', '#8e5bd9', '#c94f9b'][h % 8];
+}
+function avatarInner(name, uid) {
+  const n = String(name || '익명').trim() || '익명';
+  let h = esc(Array.from(n)[0]);
+  if (uid && prof[uid]) h += '<img src="' + esc(sb.storage.from('avatars').getPublicUrl(uid + '.jpg').data.publicUrl + '?v=' + prof[uid]) + '" alt="" onerror="this.remove()"/>';
+  return h;
+}
+function avatarHtml(name, cls, uid) {
+  return '<span class="avatar ' + (cls || '') + '" style="background:' + avatarColor(name) + '">' + avatarInner(name, uid) + '</span>';
+}
+async function loadProfiles() {
+  const { data, error } = await sb.from('profiles').select('user_id,avatar_v').gt('avatar_v', 0);
+  if (error || !data) return;
+  prof = {}; data.forEach(r => { prof[r.user_id] = Number(r.avatar_v); });
+  renderUser();
+  if (typeof vids !== 'undefined' && vids.length) renderPage();
+}
+function fmtCount(n) {
+  n = Number(n) || 0;
+  const t = x => String(Math.floor(x * 10) / 10).replace(/\.0$/, '');
+  if (n < 1000) return String(n);
+  if (n < 10000) return t(n / 1000) + '천';
+  if (n < 1e8) return t(n / 10000) + '만';
+  return t(n / 1e8) + '억';
+}
+function setAuthMode(m) {
+  authMode = m;
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabSignup').classList.toggle('on', m === 'signup');
+  $('nickWrap').style.display = m === 'signup' ? 'block' : 'none';
+  $('authBtn').textContent = m === 'signup' ? '가입하기' : '로그인';
+  $('aPw').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  const msg = $('authMsg'); msg.textContent = ''; msg.className = 'msg';
+}
+function openAuth(mode, note) {
+  setAuthMode(mode || 'login');
+  const n = $('authNote'); n.style.display = note ? 'block' : 'none'; n.textContent = note || '';
+  $('authOverlay').classList.add('on');
+}
+function closeAuth() { $('authOverlay').classList.remove('on'); }
+function friendlyAuthError(e) {
+  const m = (e && e.message) ? e.message : String(e);
+  if (/Invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 맞지 않아요.';
+  if (/already registered|already been registered/i.test(m)) return '이미 가입된 이메일이에요. 로그인해주세요.';
+  if (/at least 6|weak/i.test(m)) return '비밀번호는 6자 이상으로 입력해주세요.';
+  if (/not confirmed/i.test(m)) return '이메일 인증이 아직 안 됐어요. 받은 메일의 링크를 눌러주세요.';
+  if (/rate limit|too many/i.test(m)) return '요청이 너무 많아요. 잠시 뒤에 다시 시도해주세요.';
+  if (/valid email|invalid.*email/i.test(m)) return '이메일 형식이 올바르지 않아요.';
+  return m;
+}
+async function submitAuth() {
+  const msg = $('authMsg');
+  const email = $('aEmail').value.trim(), pw = $('aPw').value, nick = $('aNick').value.trim();
+  msg.className = 'msg'; msg.textContent = '';
+  if (!email || !pw) { msg.textContent = '이메일과 비밀번호를 입력해주세요.'; return; }
+  if (authMode === 'signup' && (nick.length < 2 || nick.length > 20)) { msg.textContent = '닉네임은 2~20자로 입력해주세요.'; return; }
+  const btn = $('authBtn'); btn.disabled = true;
+  try {
+    if (authMode === 'login') {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+      closeAuth();
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name: nick } } });
+      if (error) throw error;
+      if (data.session) closeAuth();
+      else { msg.className = 'msg ok'; msg.textContent = '가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해주세요.'; }
+    }
+  } catch (e) { msg.textContent = friendlyAuthError(e); }
+  btn.disabled = false;
+}
+async function logout() { await sb.auth.signOut(); }
+
+
+
+let vids = [], ccount = {}, stats = null, statsErr = null;
+let range = 28, metric = 'views', sortKey = 'created_at';
+let loadedFor = null;
+
+const KST = 9 * 3600e3;
+const dayStr = t => new Date(t + KST).toISOString().slice(0, 10);
+function lastDays(n) {
+  const out = []; const now = Date.now();
+  for (let i = n - 1; i >= 0; i--) out.push(dayStr(now - i * 86400e3));
+  return out;
+}
+function num(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+
+let loadSeq = 0;
+async function loadAll() {
+  const my = ++loadSeq;
+  loadedFor = user.id;
+  $('main').innerHTML = '<div class="state">불러오는 중...</div>';
+  const v = await sb.from('videos').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(500);
+  if (v.error) { $('main').innerHTML = '<div class="state"><div class="big">통계를 불러오지 못했어요</div>' + esc(v.error.message || '') + '</div>'; return; }
+  const myVids = v.data || [];
+  const cc = {};
+  if (myVids.length) {
+    const c = await sb.from('comments').select('video_id').in('video_id', myVids.map(x => x.id)).limit(5000);
+    if (!c.error && c.data) c.data.forEach(r => { cc[r.video_id] = (cc[r.video_id] || 0) + 1; });
+  }
+  const st = await sb.rpc('my_channel_stats', { days: 28 });
+  if (my !== loadSeq) return;   // 더 새로운 불러오기가 있으면 이 결과는 버림
+  vids = myVids; ccount = cc;
+  stats = st.error ? null : st.data; statsErr = st.error || null;
+  renderPage();
+}
+
+function renderPage() {
+  if (!user) return;
+  const totV = vids.reduce((a, v) => a + (v.views || 0), 0);
+  const totL = vids.reduce((a, v) => a + (v.likes || 0), 0);
+  const totC = Object.values(ccount).reduce((a, b) => a + b, 0);
+  const subs = stats ? stats.subscribers : null;
+  $('main').innerHTML = `
+    <h1>내 채널 통계</h1>
+    <div class="sub-h">${esc(displayName(user))}님의 채널 현황이에요.</div>
+    <div class="cards">
+      <div class="card"><div class="k">총 조회수</div><div class="v">${num(totV)}<small>회</small></div></div>
+      <div class="card"><div class="k">구독자</div><div class="v">${subs === null ? '-' : num(subs)}<small>명</small></div></div>
+      <div class="card"><div class="k">좋아요</div><div class="v">${num(totL)}<small>개</small></div></div>
+      <div class="card"><div class="k">댓글</div><div class="v">${num(totC)}<small>개</small></div></div>
+      <div class="card"><div class="k">영상</div><div class="v">${num(vids.length)}<small>개</small></div></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>기간별 추이</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="seg" id="segM"><button data-m="views" class="${metric === 'views' ? 'on' : ''}" onclick="setMetric('views')">조회수</button><button data-m="subs" class="${metric === 'subs' ? 'on' : ''}" onclick="setMetric('subs')">신규 구독자</button></div>
+          <div class="seg"><button class="${range === 7 ? 'on' : ''}" onclick="setRange(7)">7일</button><button class="${range === 28 ? 'on' : ''}" onclick="setRange(28)">28일</button></div>
+        </div>
+      </div>
+      <div class="total" id="ptotal"></div>
+      <svg id="chart" role="img" aria-label="일별 그래프"></svg>
+      <div id="chartNote"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>영상별 성과</h2>
+        <select id="sortSel" onchange="sortKey=this.value;renderList()">
+          <option value="created_at">최신순</option><option value="views">조회수순</option><option value="likes">좋아요순</option><option value="comments">댓글순</option>
+        </select></div>
+      <div id="vlist"></div>
+    </div>`;
+  $('sortSel').value = sortKey;
+  renderChart(); renderList();
+}
+function setMetric(m) { metric = m; renderPage(); }
+function setRange(r) { range = r; renderPage(); }
+
+function renderChart() {
+  const svg = $('chart');
+  svg.style.display = stats ? '' : 'none';
+  const days = lastDays(range);
+  const src = stats ? (metric === 'views' ? stats.views : stats.new_subs) : [];
+  const map = {}; (src || []).forEach(r => { map[r.day] = Number(r.n); });
+  const vals = days.map(d => map[d] || 0);
+  const sum = vals.reduce((a, b) => a + b, 0);
+  const unit = metric === 'views' ? '회' : '명';
+  $('ptotal').innerHTML = stats ? num(sum) + '<small>최근 ' + range + '일 ' + (metric === 'views' ? '조회수' : '신규 구독자') + '</small>' : '<small>-</small>';
+  const W = Math.max(280, Math.round(svg.getBoundingClientRect().width) || 1000), H = 220, L = 36, B = 24, T = 10, R = 4;
+  const max = Math.max(1, ...vals);
+  const step = max <= 4 ? 1 : Math.pow(10, Math.floor(Math.log10(max / 3)));
+  const nice = Math.max(1, Math.ceil(max / step) * step);
+  const bw = (W - L - R) / days.length;
+  let h = '';
+  for (let i = 0; i <= 4; i++) {
+    const val = nice * i / 4, y = T + (H - T - B) * (1 - i / 4);
+    h += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + (Number.isInteger(val) ? val : val.toFixed(1)) + '</text>';
+  }
+  days.forEach((d, i) => {
+    const x = L + bw * i, bh = (H - T - B) * (vals[i] / nice), y = H - B - bh;
+    h += '<g><title>' + d.slice(5).replace('-', '/') + ' · ' + vals[i] + unit + '</title><rect class="hit" x="' + x + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '"/>' +
+      (vals[i] ? '<rect class="bar" x="' + (x + bw * 0.15) + '" y="' + y + '" width="' + (bw * 0.7) + '" height="' + bh + '" rx="2"/>' : '') + '</g>';
+    const every = range === 7 ? 1 : (W < 500 ? 14 : 7);
+    if ((days.length - 1 - i) % every === 0) h += '<text x="' + (i === days.length - 1 ? W - R : x + bw / 2) + '" y="' + (H - 6) + '" text-anchor="' + (i === days.length - 1 ? 'end' : 'middle') + '">' + d.slice(5).replace('-', '/') + '</text>';
+  });
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML = h;
+  const note = $('chartNote');
+  if (!stats) note.innerHTML = '<div class="warn">' + (statsErr && /function|schema cache|does not exist|PGRST/i.test(statsErr.message || '') ? '그래프와 구독자 수는 통계 설정(SQL)을 실행하면 보여요.' : '그래프를 불러오지 못했어요. ' + esc((statsErr && statsErr.message) || '')) + '</div>';
+  else if (metric === 'views') note.innerHTML = '<div class="warn">일별 조회수는 통계 설정을 적용한 날부터 쌓여요. 그 전 조회수는 위의 총 조회수에만 포함돼요.</div>';
+  else note.innerHTML = '';
+}
+
+function renderList() {
+  const box = $('vlist');
+  if (!vids.length) { box.innerHTML = '<div class="state" style="padding:32px 0"><div class="big">아직 올린 영상이 없어요</div><a class="btn" href="index.html">영상 올리러 가기</a></div>'; return; }
+  const list = vids.slice().sort((a, b) => {
+    if (sortKey === 'created_at') return new Date(b.created_at) - new Date(a.created_at);
+    const g = v => sortKey === 'comments' ? (ccount[v.id] || 0) : (v[sortKey] || 0);
+    return g(b) - g(a) || new Date(b.created_at) - new Date(a.created_at);
+  });
+  box.innerHTML = '<div class="row head"><div>영상</div><div class="n">조회수</div><div class="n">좋아요</div><div class="n">댓글</div><div class="n">올린 날</div></div>' +
+    list.map(v => `<div class="row"><a class="vrow" href="watch.html?id=${Number(v.id)}"><span class="t">${v.thumb_path ? '<img src="' + esc(pub(v.thumb_path)) + '" alt="" loading="lazy"/>' : ''}</span><span class="ti">${esc(v.title)}</span></a>
+      <div class="n"><span class="lbl">조회수 </span>${num(v.views)}</div><div class="n"><span class="lbl">좋아요 </span>${num(v.likes)}</div><div class="n"><span class="lbl">댓글 </span>${num(ccount[v.id])}</div><div class="n">${new Date(v.created_at).toLocaleDateString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric' })}</div></div>`).join('');
+}
+
+function showLogin() {
+  vids = []; stats = null; loadedFor = null;
+  $('main').innerHTML = '<div class="state"><div class="big">로그인이 필요해요</div>내 채널 통계는 로그인한 본인만 볼 수 있어요.<br><button class="btn" onclick="openAuth(\'login\')">로그인</button></div>';
+}
+
+sb.auth.onAuthStateChange((_evt, session) => {
+  const prev = user ? user.id : null;
+  user = session ? session.user : null;
+  renderUser();
+  if (prev === (user ? user.id : null)) return;
+  setTimeout(() => { if (user) loadAll(); else showLogin(); }, 0);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
+
+(async function init() {
+  const { data } = await sb.auth.getSession();
+  user = data.session ? data.session.user : null;
+  renderUser();
+  loadProfiles();
+  if (user) { if (loadedFor !== user.id) await loadAll(); } else showLogin();
+})();
+
+</script>
+</body>
+</html>

@@ -594,6 +594,7 @@ function renderUser() {
     const name = displayName(user);
     box.innerHTML = '<button class="me avatar" style="background:' + avatarColor(name) + '" onclick="toggleMenu(event)" aria-label="내 계정">' + avatarInner(name, user.id) + '</button>' +
       '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name, '', user.id) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+      '<button onclick="location.href=\'studio.html\'"><svg viewBox="0 0 24 24"><path d="M3 3v18h18v-2H5V3H3zm4 10h3v5H7v-5zm5-6h3v11h-3V7zm5 3h3v8h-3v-8z"/></svg>내 채널 통계</button>' +
       '<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M20 3v18H8v-1h11V4H8V3h12zm-8.9 12.1l.7.7 4.4-4.4L11.8 7l-.7.7 3.1 3.1H3v1h11.3l-3.2 3.3z"/></svg>로그아웃</button></div>';
   } else {
     box.innerHTML = '<button class="hpill signin" onclick="openAuth(\'login\')">로그인</button>';
