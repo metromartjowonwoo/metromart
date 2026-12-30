@@ -366,7 +366,7 @@ function renderVideo() {
   $('vid').onerror = () => {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
-  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList();
+  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord();
   const db = $('dbody');
   if (db && db.scrollHeight > db.clientHeight + 2) $('dmore').style.display = '';
 }
@@ -389,6 +389,18 @@ function renderOwnerButtons() {
 }
 
 /* ---------- 좋아요 ---------- */
+/* ---------- 시청 기록 ---------- */
+function watchRecord() {
+  const v = $('vid'); if (!v) return;
+  let done = false;
+  v.addEventListener('play', () => {
+    if (done || !user || !video) return;
+    try { if (localStorage.getItem('jojoa_history_off') === '1') return; } catch (e) {}
+    done = true;
+    sb.from('watch_history').upsert({ video_id: video.id, watched_at: new Date().toISOString() }, { onConflict: 'user_id,video_id' }).then(() => {}, () => {});
+  });
+}
+
 /* ---------- 재생목록 ---------- */
 const listId = Number(new URLSearchParams(location.search).get('list')) || 0;
 let plData = null, plItems = [];
@@ -754,6 +766,7 @@ function renderUser() {
     const name = displayName(user);
     box.innerHTML = '<button class="me avatar" style="background:' + avatarColor(name) + '" onclick="toggleMenu(event)" aria-label="내 계정">' + avatarInner(name, user.id) + '</button>' +
       '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name, '', user.id) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+      '<button onclick="location.href=\'history.html\'"><svg viewBox="0 0 24 24"><path d="M14.97 16.95L10 13.87V7h2v5.76l4.03 2.49-1.06 1.7zM12 3a9 9 0 00-9 9H0l4 4 4-4H5a7 7 0 117 7v2a9 9 0 000-18z" style="display:none"/><path d="M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0013 21a9 9 0 000-18zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8H12z"/></svg>시청 기록</button>' +
       '<button onclick="location.href=\'playlists.html\'"><svg viewBox="0 0 24 24"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3-5-3z"/></svg>내 재생목록</button>' +
       '<button onclick="location.href=\'studio.html\'"><svg viewBox="0 0 24 24"><path d="M3 3v18h18v-2H5V3H3zm4 10h3v5H7v-5zm5-6h3v11h-3V7zm5 3h3v8h-3v-8z"/></svg>내 채널 통계</button>' +
       '<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M20 3v18H8v-1h11V4H8V3h12zm-8.9 12.1l.7.7 4.4-4.4L11.8 7l-.7.7 3.1 3.1H3v1h11.3l-3.2 3.3z"/></svg>로그아웃</button></div>';
