@@ -366,7 +366,7 @@ function renderVideo() {
   $('vid').onerror = () => {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
-  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord();
+  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord(); autoStart();
   const db = $('dbody');
   if (db && db.scrollHeight > db.clientHeight + 2) $('dmore').style.display = '';
 }
@@ -389,6 +389,21 @@ function renderOwnerButtons() {
 }
 
 /* ---------- 좋아요 ---------- */
+/* ---------- 열면 바로 재생 ---------- */
+function autoStart() {
+  const v = $('vid'); if (!v) return;
+  const pr = v.play();
+  if (!pr || !pr.catch) return;
+  pr.catch(err => {
+    // 브라우저가 소리 있는 자동 재생을 막으면, 소리를 끈 채로 먼저 재생해요
+    if (err && err.name === 'NotAllowedError') {
+      v.muted = true;
+      const p2 = v.play();
+      if (p2 && p2.then) p2.then(() => toast('🔇 소리가 꺼져 있어요. 영상의 스피커 버튼을 눌러 켜세요.')).catch(() => {});
+    }
+  });
+}
+
 /* ---------- 시청 기록 ---------- */
 function watchRecord() {
   const v = $('vid'); if (!v) return;
@@ -415,7 +430,6 @@ async function loadList() {
   plItems = (it.data || []).filter(x => x.videos);
   renderListBox();
   const vid = $('vid');
-  if (new URLSearchParams(location.search).get('auto') === '1') { const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); }
   vid.addEventListener('ended', () => { const n = nextItem(); if (n && autoOn()) goItem(n, true); });
 }
 const curIdx = () => plItems.findIndex(x => Number(x.video_id) === Number(video.id));
