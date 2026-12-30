@@ -233,6 +233,7 @@
     .menu{position:fixed;right:8px;top:52px;width:calc(100vw - 16px);max-width:320px;}
   }
   @media(max-width:420px){.hide-xs{display:none!important;}}
+  #aPw[type=text]{-webkit-text-security:disc;}
 </style>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
@@ -312,7 +313,7 @@
 </main>
 
 <!-- upload modal -->
-<div id="upOverlay" class="overlay" onclick="if(event.target===this)closeUpload()">
+<div id="upOverlay" class="overlay" onmousedown="this._d=(event.target===this)" ontouchstart="this._d=(event.target===this)" onclick="if(this._d&&event.target===this)closeUpload();this._d=false">
   <div class="modal">
     <h2>영상 업로드</h2>
     <div id="drop" class="drop" onclick="document.getElementById('file').click()">
@@ -344,7 +345,7 @@
 </div>
 
 <!-- auth modal -->
-<div id="authOverlay" class="overlay" onclick="if(event.target===this)closeAuth()">
+<div id="authOverlay" class="overlay" onmousedown="this._d=(event.target===this)" ontouchstart="this._d=(event.target===this)" onclick="if(this._d&&event.target===this)closeAuth();this._d=false">
   <div class="modal">
     <h2>jojoa 계정</h2>
     <div id="authNote" class="note" style="display:none"></div>
@@ -358,9 +359,9 @@
         <input id="aNick" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="2~20자"/>
       </div>
       <label>이메일</label>
-      <input id="aEmail" name="email" type="email" autocomplete="username" placeholder="example@email.com"/>
+      <input id="aEmail" name="jj-login-id" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" placeholder="example@email.com"/>
       <label>비밀번호</label>
-      <input id="aPw" name="password" type="password" autocomplete="current-password" placeholder="6자 이상"/>
+      <input id="aPw" name="jj-login-pw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6자 이상"/>
       <div id="authMsg" class="msg"></div>
       <div class="actions">
         <button type="button" class="btn ghost" onclick="closeAuth()">취소</button>
@@ -858,11 +859,22 @@ function setAuthMode(m) {
   document.getElementById('tabSignup').classList.toggle('on', m === 'signup');
   document.getElementById('nickWrap').style.display = m === 'signup' ? 'block' : 'none';
   document.getElementById('authBtn').textContent = m === 'signup' ? '가입하기' : '로그인';
-  document.getElementById('aPw').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  authFieldMode(m);
   const msg = document.getElementById('authMsg'); msg.textContent = ''; msg.className = 'msg';
+}
+function authFieldMode(m) {
+  const pw = document.getElementById('aPw');
+  const trick = window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc');
+  if (m === 'signup' || !trick) { pw.type = 'password'; pw.autocomplete = 'new-password'; }
+  else { pw.type = 'text'; pw.autocomplete = 'off'; }   // 로그인 창에서는 브라우저가 저장한 비밀번호를 자동으로 채우지 않게 해요
+}
+function clearAuthFields() {
+  ['aEmail', 'aPw', 'aNick'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 }
 function openAuth(mode, note) {
   setAuthMode(mode || 'login');
+  clearAuthFields();
+  const em = document.getElementById('aEmail'); em.readOnly = true;
   const n = document.getElementById('authNote');
   n.style.display = note ? 'block' : 'none'; n.textContent = note || '';
   document.getElementById('authOverlay').classList.add('on');
