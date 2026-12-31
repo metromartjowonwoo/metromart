@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리자 모드 - jojoa 동영상</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f0f0f;color:#f1f1f1;font-family:"Roboto","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;background:#0f0f0f;border-bottom:1px solid #272727;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:5}
+header b{font-size:18px}header .tag{background:#7b6ef6;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px}
+header a.home{margin-left:auto;background:#272727;padding:8px 14px;border-radius:18px;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:#272727;color:#f1f1f1;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+.tabs button.on{background:#f1f1f1;color:#0f0f0f}
+input.q{width:100%;background:#181818;border:1px solid #303030;color:#f1f1f1;border-radius:20px;padding:10px 16px;font:inherit;margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center;background:#181818;border-radius:10px;padding:10px;margin-bottom:8px}
+.row img{width:120px;height:68px;object-fit:cover;border-radius:6px;background:#272727;flex:none}
+.row .info{flex:1;min-width:0}.row .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{color:#aaa;font-size:13px;margin-top:3px}.row .body{white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.del{background:#3a1d1d;color:#ff8a8a;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;flex:none}
+.del:hover{background:#5a2323}
+.msg{text-align:center;color:#aaa;padding:40px 0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#f1f1f1;color:#0f0f0f;padding:10px 18px;border-radius:8px;display:none;z-index:9}
+@media(max-width:600px){.row{flex-wrap:wrap}.row img{width:100px;height:56px}.del{width:100%}}
+</style></head><body>
+<header><b>jojoa 관리자</b><span class="tag">ADMIN</span><a class="home" href="index.html">홈으로</a></header>
+<main id="main"><div class="msg">확인 중…</div></main><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb = supabase.createClient('https://xwqocchruvgeltcjxrbw.supabase.co','sb_publishable_4enpw36x57BlF7WK7J-gBA_rhwb-nT-');
+const BUCKET='videos', $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'방금 전';const u=[[60,'분'],[3600,'시간'],[86400,'일'],[604800,'주'],[2592000,'개월'],[31536000,'년']];
+ const t=[[60,1,'분'],[3600,60,'시간'],[86400,3600,'일']];if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';if(s<604800)return Math.floor(s/86400)+'일 전';if(s<2592000)return Math.floor(s/604800)+'주 전';if(s<31536000)return Math.floor(s/2592000)+'개월 전';return Math.floor(s/31536000)+'년 전'}
+function num(n){n=+n||0;if(n<1000)return''+n;if(n<10000)return(n/1000).toFixed(1).replace('.0','')+'천';if(n<100000000)return(n/10000).toFixed(1).replace('.0','')+'만';return(n/100000000).toFixed(1).replace('.0','')+'억'}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',2500)}
+function thumbUrl(p){return p?sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl:''}
+let tab='videos',data={videos:[],comments:[],playlists:[]},filter='';
+function deny(t){$('main').innerHTML='<div class="msg">'+t+'<br><br><a href="index.html" style="color:#a78bfa">홈으로 돌아가기</a></div>'}
+async function init(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session) return deny('로그인이 필요해요. 홈에서 로그인한 뒤 다시 들어와 주세요.');
+  const r=await sb.rpc('is_admin');
+  if(r.error||r.data!==true) return deny('관리자만 접근할 수 있어요.');
+  $('main').innerHTML='<div class="tabs" id="tabs"></div><input class="q" id="q" placeholder="검색 (제목, 작성자, 내용)" oninput="filter=this.value.trim().toLowerCase();render()"><div id="list"></div>';
+  await Promise.all([loadVideos(),loadComments(),loadPlaylists()]);
+  render();
+}
+async function loadVideos(){const r=await sb.from('videos').select('id,title,uploader_name,views,created_at,video_path,thumb_path').order('created_at',{ascending:false}).limit(200);data.videos=r.data||[]}
+async function loadComments(){const r=await sb.from('comments').select('id,body,author_name,created_at,video_id,parent_id,videos(title)').order('created_at',{ascending:false}).limit(200);data.comments=r.data||[]}
+async function loadPlaylists(){const r=await sb.from('playlists').select('id,title,is_public,created_at').order('created_at',{ascending:false}).limit(200);data.playlists=r.data||[]}
+function render(){
+  const names={videos:'영상',comments:'댓글',playlists:'재생목록'};
+  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+' ('+data[k].length+')</button>').join('');
+  const L=$('list'),f=filter;let h='';
+  if(tab==='videos'){
+    const a=data.videos.filter(v=>!f||(v.title+' '+(v.uploader_name||'')).toLowerCase().includes(f));
+    h=a.map(v=>'<div class="row"><a href="watch.html?id='+v.id+'"><img src="'+esc(thumbUrl(v.thumb_path))+'" alt=""></a><div class="info"><div class="t">'+esc(v.title)+'</div><div class="m">'+esc(v.uploader_name||'')+' · 조회수 '+num(v.views)+'회 · '+ago(v.created_at)+'</div></div><button class="del" onclick="delVideo('+v.id+')">삭제</button></div>').join('');
+  }else if(tab==='comments'){
+    const a=data.comments.filter(c=>!f||((c.body||'')+' '+(c.author_name||'')).toLowerCase().includes(f));
+    h=a.map(c=>'<div class="row"><div class="info"><div class="m">'+esc(c.author_name||'')+' · '+ago(c.created_at)+(c.parent_id?' · 답글':'')+' · <a href="watch.html?id='+c.video_id+'" style="color:#a78bfa">'+esc(c.videos&&c.videos.title||'영상')+'</a></div><div class="body">'+esc(c.body)+'</div></div><button class="del" onclick="delComment('+c.id+','+(c.parent_id?'true':'false')+')">삭제</button></div>').join('');
+  }else{
+    const a=data.playlists.filter(p=>!f||(p.title||'').toLowerCase().includes(f));
+    h=a.map(p=>'<div class="row"><div class="info"><div class="t">'+esc(p.title)+'</div><div class="m">'+(p.is_public?'공개':'비공개')+' · '+ago(p.created_at)+'</div></div><button class="del" onclick="delPlaylist('+p.id+')">삭제</button></div>').join('');
+  }
+  L.innerHTML=h||'<div class="msg">항목이 없어요</div>';
+}
+async function delVideo(id){
+  const v=data.videos.find(x=>x.id===id);if(!v)return;
+  if(!confirm('"'+v.title+'" 영상을 삭제할까요?\n댓글과 좋아요도 함께 사라지고 되돌릴 수 없어요.'))return;
+  const r=await sb.from('videos').delete().eq('id',id).select();
+  if(r.error||!r.data||!r.data.length) return toast('삭제하지 못했어요. setup-admin.sql 실행을 확인해 주세요.');
+  const paths=[v.video_path,v.thumb_path].filter(Boolean);
+  if(paths.length) await sb.storage.from(BUCKET).remove(paths);
+  data.videos=data.videos.filter(x=>x.id!==id);data.comments=data.comments.filter(c=>c.video_id!==id);
+  render();toast('영상을 삭제했어요');
+}
+async function delComment(id,isReply){
+  if(!confirm(isReply?'이 답글을 삭제할까요?':'이 댓글을 삭제할까요? 달린 답글도 함께 삭제돼요.'))return;
+  const r=await sb.from('comments').delete().eq('id',id).select();
+  if(r.error||!r.data||!r.data.length) return toast('삭제하지 못했어요.');
+  data.comments=data.comments.filter(c=>c.id!==id&&c.parent_id!==id);
+  render();toast('댓글을 삭제했어요');
+}
+async function delPlaylist(id){
+  if(!confirm('이 재생목록을 삭제할까요?'))return;
+  const r=await sb.from('playlists').delete().eq('id',id).select();
+  if(r.error||!r.data||!r.data.length) return toast('삭제하지 못했어요.');
+  data.playlists=data.playlists.filter(p=>p.id!==id);render();toast('재생목록을 삭제했어요');
+}
+init();
+</script></body></html>

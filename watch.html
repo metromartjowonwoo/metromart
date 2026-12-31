@@ -383,8 +383,9 @@ function linkify(t) {
   });
 }
 
+function canDelete() { return isOwner() || admin; }
 function renderOwnerButtons() {
-  const b = $('delBtn'); if (b) b.style.display = isOwner() ? '' : 'none';
+  const b = $('delBtn'); if (b) b.style.display = canDelete() ? '' : 'none';
   const t = $('thumbBtn'); if (t) t.style.display = isOwner() ? '' : 'none';
 }
 
@@ -641,7 +642,7 @@ async function changeThumb(f) {
 
 /* ---------- 영상 삭제 (올린 사람만) ---------- */
 async function deleteVideo() {
-  if (!isOwner()) return;
+  if (!canDelete()) return;
   if (!confirm('이 영상을 삭제할까요? 댓글과 좋아요도 함께 사라지고 되돌릴 수 없어요.')) return;
   const btn = $('delBtn'); btn.disabled = true;
   try {
@@ -674,7 +675,7 @@ async function loadComments() {
 let openReplies = new Set(), replyingTo = null;
 function commentHtml(c, isReply) {
   const mine = user && c.user_id === user.id;
-  const canDel = mine || isOwner();
+  const canDel = mine || canDelete();
   const byUploader = video.user_id && c.user_id === video.user_id;
   return `<div class="c${isReply ? ' rp' : ''}">${avatarHtml(c.author_name, '', c.user_id)}<div class="cmain">
     <div class="chead"><b>${esc(c.author_name || '익명')}</b>${byUploader ? '<span class="own">올린 사람</span>' : ''}<span>${ago(c.created_at)}</span>
@@ -780,6 +781,7 @@ function renderUser() {
     const name = displayName(user);
     box.innerHTML = '<button class="me avatar" style="background:' + avatarColor(name) + '" onclick="toggleMenu(event)" aria-label="내 계정">' + avatarInner(name, user.id) + '</button>' +
       '<div class="menu" id="userMenu"><div class="who">' + avatarHtml(name, '', user.id) + '<div><b>' + esc(name) + '</b><span>' + esc(user.email || '') + '</span></div></div>' +
+      (admin ? '<button onclick="location.href=\'admin.html\'"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>관리자 모드</button>' : '') +
       '<button onclick="location.href=\'history.html\'"><svg viewBox="0 0 24 24"><path d="M14.97 16.95L10 13.87V7h2v5.76l4.03 2.49-1.06 1.7zM12 3a9 9 0 00-9 9H0l4 4 4-4H5a7 7 0 117 7v2a9 9 0 000-18z" style="display:none"/><path d="M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0013 21a9 9 0 000-18zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8H12z"/></svg>시청 기록</button>' +
       '<button onclick="location.href=\'playlists.html\'"><svg viewBox="0 0 24 24"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3-5-3z"/></svg>내 재생목록</button>' +
       '<button onclick="location.href=\'studio.html\'"><svg viewBox="0 0 24 24"><path d="M3 3v18h18v-2H5V3H3zm4 10h3v5H7v-5zm5-6h3v11h-3V7zm5 3h3v8h-3v-8z"/></svg>내 채널 통계</button>' +
@@ -935,6 +937,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && notif.open
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user) loadNotif(); });
 setInterval(() => { if (user && !document.hidden && !notif.open) loadNotif(); }, 60000);
 
+let admin = false;
+async function loadAdmin() {
+  const me = user ? user.id : null;
+  admin = false;
+  if (me) { const r = await sb.rpc('is_admin'); if (!user || user.id !== me) return; admin = !r.error && r.data === true; }
+  renderUser();
+  if (video) { renderOwnerButtons(); if (typeof comments !== 'undefined' && comments.length) renderComments(); }
+}
 async function logout() { await sb.auth.signOut(); }
 
 sb.auth.onAuthStateChange((_evt, session) => {
@@ -945,7 +955,7 @@ sb.auth.onAuthStateChange((_evt, session) => {
   if (prev === now) return;
   // 로그인/로그아웃이 바뀌면 화면의 버튼들을 다시 맞춘다 (콜백 안에서 바로 통신하지 않는다)
   setTimeout(() => {
-    loadNotif();
+    loadNotif(); loadAdmin();
     if (!video) return;
     renderOwnerButtons(); renderCForm(); renderComments(); loadMyLike(); loadSub();
   }, 0);
@@ -958,6 +968,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(
   renderUser();
   loadProfiles();
   loadNotif();
+  loadAdmin();
   await loadVideo();
 })();
 </script>
