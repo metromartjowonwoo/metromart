@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /studio.html
+Disallow: /history.html
+Disallow: /playlists.html
+Disallow: /playlist.html
+
+Sitemap: https://jojoa.co.kr/sitemap.xml

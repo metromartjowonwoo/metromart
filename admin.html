@@ -2,6 +2,7 @@
 <html lang="ko"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>관리자 모드 - jojoa 동영상</title>
+<meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +60,19 @@ const SETF=[
  ['intro_text','영상 위 안내 문구 (인트로)','구독과 좋아요 부탁드려요!','영상 아래 맨 위에 모든 영상 공통으로 표시 (여러 줄 가능)'],
  ['outro_text','영상 아래 안내 문구 (아웃트로)','시청해주셔서 감사합니다.','설명 아래에 모든 영상 공통으로 표시 (여러 줄 가능)']
 ];
+function renderSeo(){
+  $('list').innerHTML='<div style="background:#181818;border-radius:10px;padding:16px;line-height:1.7"><b>사이트맵 만들기</b><div style="color:#aaa;font-size:13px;margin:6px 0 14px">모든 영상 주소가 들어간 sitemap.xml을 만들어요. 다운로드한 파일을 GitHub 저장소에 올리면 구글·네이버가 영상을 찾기 쉬워져요. 새 영상이 많이 쌓이면 가끔 다시 만들어 올려주세요.</div><button class="del" style="background:#7b6ef6;color:#fff;padding:10px 24px" onclick="makeSitemap()">sitemap.xml 만들기</button><div id="smInfo" style="color:#aaa;font-size:13px;margin-top:10px"></div></div>';
+}
+async function makeSitemap(){
+  const r=await sb.from('videos').select('id,created_at').order('created_at',{ascending:false}).limit(5000);
+  if(r.error)return toast('영상 목록을 불러오지 못했어요.');
+  const S='https://jojoa.co.kr';
+  const fixed=['/','/terms.html','/privacy.html','/contact.html'].map(u=>'  <url><loc>'+S+u+'</loc></url>');
+  const vids=(r.data||[]).map(v=>'  <url><loc>'+S+'/watch.html?id='+v.id+'</loc><lastmod>'+String(v.created_at).slice(0,10)+'</lastmod></url>');
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+fixed.concat(vids).join('\n')+'\n</urlset>\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));a.download='sitemap.xml';document.body.appendChild(a);a.click();a.remove();
+  $('smInfo').textContent='영상 '+vids.length+'개가 들어간 sitemap.xml을 내려받았어요.';
+}
 let settings={};
 async function loadSettings(){const r=await sb.from('site_settings').select('key,value');settings={};(r.data||[]).forEach(x=>settings[x.key]=x.value||'')}
 function renderSettings(){
@@ -84,16 +98,16 @@ async function loadVideos(){const r=await sb.from('videos').select('id,title,upl
 async function loadComments(){const r=await sb.from('comments').select('id,body,author_name,created_at,video_id,parent_id,videos(title)').order('created_at',{ascending:false}).limit(200);data.comments=r.data||[]}
 async function loadPlaylists(){const r=await sb.from('playlists').select('id,title,is_public,created_at').order('created_at',{ascending:false}).limit(200);data.playlists=r.data||[]}
 function render(){
-  const names={videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정'};
+  const names={videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정',seo:'검색 등록'};
   $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+(data[k]?' ('+data[k].length+')':'')+'</button>').join('');
-  const L=$('list'),f=filter;let h='';$('q').style.display=tab==='settings'?'none':'';
+  const L=$('list'),f=filter;let h='';$('q').style.display=(tab==='settings'||tab==='seo')?'none':'';
   if(tab==='videos'){
     const a=data.videos.filter(v=>!f||(v.title+' '+(v.uploader_name||'')).toLowerCase().includes(f));
     h=a.map(v=>'<div class="row"><a href="watch.html?id='+v.id+'"><img src="'+esc(thumbUrl(v.thumb_path))+'" alt=""></a><div class="info"><div class="t">'+esc(v.title)+'</div><div class="m">'+esc(v.uploader_name||'')+' · 조회수 '+num(v.views)+'회 · '+ago(v.created_at)+'</div></div><button class="del" onclick="delVideo('+v.id+')">삭제</button></div>').join('');
   }else if(tab==='comments'){
     const a=data.comments.filter(c=>!f||((c.body||'')+' '+(c.author_name||'')).toLowerCase().includes(f));
     h=a.map(c=>'<div class="row"><div class="info"><div class="m">'+esc(c.author_name||'')+' · '+ago(c.created_at)+(c.parent_id?' · 답글':'')+' · <a href="watch.html?id='+c.video_id+'" style="color:#a78bfa">'+esc(c.videos&&c.videos.title||'영상')+'</a></div><div class="body">'+esc(c.body)+'</div></div><button class="del" onclick="delComment('+c.id+','+(c.parent_id?'true':'false')+')">삭제</button></div>').join('');
-  }else if(tab==='settings'){ return renderSettings(); }else{
+  }else if(tab==='settings'){ return renderSettings(); }else if(tab==='seo'){ return renderSeo(); }else{
     const a=data.playlists.filter(p=>!f||(p.title||'').toLowerCase().includes(f));
     h=a.map(p=>'<div class="row"><div class="info"><div class="t">'+esc(p.title)+'</div><div class="m">'+(p.is_public?'공개':'비공개')+' · '+ago(p.created_at)+'</div></div><button class="del" onclick="delPlaylist('+p.id+')">삭제</button></div>').join('');
   }

@@ -4,6 +4,13 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>jojoa 동영상</title>
+<meta name="description" content="jojoa 동영상에서 영상을 시청해 보세요."/>
+<meta property="og:type" content="video.other"/>
+<meta property="og:site_name" content="jojoa 동영상"/>
+<meta property="og:title" content="jojoa 동영상"/>
+<meta property="og:description" content="jojoa 동영상에서 영상을 시청해 보세요."/>
+<meta property="og:image" content="https://jojoa.co.kr/icon-192.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"/>
@@ -322,6 +329,29 @@ function toast(m) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600);
 }
 function isMissingTable(e) { return e && /could not find|does not exist|schema cache|PGRST20/i.test((e.message || '') + (e.code || '')); }
+function isoDur(s) { s = Math.round(+s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return 'PT' + (h ? h + 'H' : '') + (m ? m + 'M' : '') + x + 'S'; }
+function setMeta(sel, attr, val) {
+  let el = document.head.querySelector(sel);
+  if (!el) { el = document.createElement(sel.startsWith('link') ? 'link' : 'meta'); const m = sel.match(/\[(\w+[:\w]*)="([^"]+)"\]/); if (m) el.setAttribute(m[1], m[2]); document.head.appendChild(el); }
+  el.setAttribute(attr, val);
+}
+function seoUpdate() {
+  if (!video) return;
+  const v = video, url = 'https://jojoa.co.kr/watch.html?id=' + v.id;
+  const desc = (v.description || (v.title + ' - ' + (v.uploader_name || '') + '님의 영상')).replace(/\s+/g, ' ').slice(0, 150);
+  const img = v.thumb_path ? pub(v.thumb_path) : 'https://jojoa.co.kr/icon-192.png';
+  setMeta('meta[name="description"]', 'content', desc);
+  setMeta('meta[property="og:title"]', 'content', v.title);
+  setMeta('meta[property="og:description"]', 'content', desc);
+  setMeta('meta[property="og:image"]', 'content', img);
+  setMeta('meta[property="og:url"]', 'content', url);
+  setMeta('link[rel="canonical"]', 'href', url);
+  const old = document.getElementById('ldVideo'); if (old) old.remove();
+  const ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'ldVideo';
+  ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'VideoObject', name: v.title, description: desc, thumbnailUrl: [img],
+    uploadDate: v.created_at, duration: isoDur(v.duration), contentUrl: pub(v.video_path), embedUrl: url, author: { '@type': 'Person', name: v.uploader_name || '익명' } });
+  document.head.appendChild(ld);
+}
 function isOwner() { return !!(user && video && video.user_id === user.id); }
 
 /* ---------- 영상 불러오기 ---------- */
@@ -333,6 +363,7 @@ async function loadVideo() {
   if (!data) return showState('영상을 찾을 수 없어요', '삭제됐거나 없는 영상이에요.');
   video = data;
   document.title = video.title + ' - jojoa 동영상';
+  seoUpdate();
 
   // 새로고침할 때마다 조회수가 오르지 않게, 한 브라우저에서 한 번만 센다
   let seen = false;
@@ -647,7 +678,7 @@ async function saveEdit() {
   btn.disabled = false;
   if (r.error || !r.data || !r.data.length) { $('edMsg').textContent = '저장하지 못했어요. setup-edit.sql을 실행했는지 확인해주세요.'; return; }
   video.title = title; video.description = description || null;
-  document.title = title + ' - jojoa 동영상';
+  document.title = title + ' - jojoa 동영상'; seoUpdate();
   const h = document.querySelector('#main h1'); if (h) h.textContent = title;
   const d = document.querySelector('.desc');
   if (d) {
