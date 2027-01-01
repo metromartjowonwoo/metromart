@@ -639,7 +639,7 @@ async function toggleLike() {
 
 /* ---------- 공유 ---------- */
 async function share() {
-  const url = location.origin + location.pathname + '?id=' + video.id;
+  const url = 'https://jojoa.co.kr/v/' + video.id + '.html';
   try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); }
   catch (e) { prompt('아래 주소를 복사하세요', url); }
 }
