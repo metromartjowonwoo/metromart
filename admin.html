@@ -45,23 +45,55 @@ async function init(){
   const r=await sb.rpc('is_admin');
   if(r.error||r.data!==true) return deny('관리자만 접근할 수 있어요.');
   $('main').innerHTML='<div class="tabs" id="tabs"></div><input class="q" id="q" placeholder="검색 (제목, 작성자, 내용)" oninput="filter=this.value.trim().toLowerCase();render()"><div id="list"></div>';
-  await Promise.all([loadVideos(),loadComments(),loadPlaylists()]);
+  await Promise.all([loadVideos(),loadComments(),loadPlaylists(),loadSettings()]);
   render();
+}
+const SETF=[
+ ['ad_client','구글 애드센스 게시자 ID','ca-pub-1234567890123456','광고 자리를 쓰려면 입력 (애드센스 승인 후 받는 ID). 비워두면 광고가 안 보여요.'],
+ ['ad_slot_home','홈 광고 단위 ID (숫자)','1234567890','홈 화면 영상 목록 위에 들어갈 광고'],
+ ['ad_slot_watch','영상 페이지 광고 단위 ID (숫자)','1234567890','영상 아래에 들어갈 광고'],
+ ['support_label','후원 버튼 글자','후원하기','비워두면 버튼이 안 보여요'],
+ ['support_url','후원 링크 주소','https://...','https:// 로 시작하는 주소'],
+ ['aff_label','제휴 버튼 글자','쿠팡 추천 상품 보기','비워두면 버튼이 안 보여요'],
+ ['aff_url','제휴 링크 주소','https://...','https:// 로 시작하는 주소 (쿠팡파트너스 등)'],
+ ['intro_text','영상 위 안내 문구 (인트로)','구독과 좋아요 부탁드려요!','영상 아래 맨 위에 모든 영상 공통으로 표시 (여러 줄 가능)'],
+ ['outro_text','영상 아래 안내 문구 (아웃트로)','시청해주셔서 감사합니다.','설명 아래에 모든 영상 공통으로 표시 (여러 줄 가능)']
+];
+let settings={};
+async function loadSettings(){const r=await sb.from('site_settings').select('key,value');settings={};(r.data||[]).forEach(x=>settings[x.key]=x.value||'')}
+function renderSettings(){
+  $('list').innerHTML='<div style="background:#181818;border-radius:10px;padding:16px">'+SETF.map(f=>{
+    const long=f[0].endsWith('_text');
+    return '<label style="display:block;margin-bottom:14px"><div style="font-weight:500;margin-bottom:4px">'+f[1]+'</div>'+
+    (long?'<textarea id="s_'+f[0]+'" rows="3" ':'<input id="s_'+f[0]+'" ')+'placeholder="'+esc(f[2])+'" style="width:100%;background:#0f0f0f;border:1px solid #303030;color:#f1f1f1;border-radius:8px;padding:9px 12px;font:inherit"'+(long?'>'+esc(settings[f[0]]||'')+'</textarea>':' value="'+esc(settings[f[0]]||'')+'">')+
+    '<div class="m" style="color:#aaa;font-size:12px;margin-top:3px">'+f[3]+'</div></label>'}).join('')+
+    '<button class="del" style="background:#7b6ef6;color:#fff;padding:10px 24px" onclick="saveSettings()">저장</button></div>';
+}
+async function saveSettings(){
+  const rows=[];
+  for(const f of SETF){const v=$('s_'+f[0]).value.trim();const k=f[0];
+    if(k==='ad_client'&&v&&!/^ca-pub-\d+$/.test(v))return toast('게시자 ID는 ca-pub-숫자 형식이에요');
+    if(k.startsWith('ad_slot')&&v&&!/^\d+$/.test(v))return toast('광고 단위 ID는 숫자만 입력해요');
+    if(k.endsWith('_url')&&v&&!/^https?:\/\//i.test(v))return toast('링크는 https:// 로 시작해야 해요');
+    rows.push({key:k,value:v,updated_at:new Date().toISOString()});}
+  const r=await sb.from('site_settings').upsert(rows,{onConflict:'key'});
+  if(r.error)return toast('저장하지 못했어요. setup-monetize.sql 실행을 확인해 주세요.');
+  rows.forEach(x=>settings[x.key]=x.value);toast('저장했어요');
 }
 async function loadVideos(){const r=await sb.from('videos').select('id,title,uploader_name,views,created_at,video_path,thumb_path').order('created_at',{ascending:false}).limit(200);data.videos=r.data||[]}
 async function loadComments(){const r=await sb.from('comments').select('id,body,author_name,created_at,video_id,parent_id,videos(title)').order('created_at',{ascending:false}).limit(200);data.comments=r.data||[]}
 async function loadPlaylists(){const r=await sb.from('playlists').select('id,title,is_public,created_at').order('created_at',{ascending:false}).limit(200);data.playlists=r.data||[]}
 function render(){
-  const names={videos:'영상',comments:'댓글',playlists:'재생목록'};
-  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+' ('+data[k].length+')</button>').join('');
-  const L=$('list'),f=filter;let h='';
+  const names={videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정'};
+  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+(data[k]?' ('+data[k].length+')':'')+'</button>').join('');
+  const L=$('list'),f=filter;let h='';$('q').style.display=tab==='settings'?'none':'';
   if(tab==='videos'){
     const a=data.videos.filter(v=>!f||(v.title+' '+(v.uploader_name||'')).toLowerCase().includes(f));
     h=a.map(v=>'<div class="row"><a href="watch.html?id='+v.id+'"><img src="'+esc(thumbUrl(v.thumb_path))+'" alt=""></a><div class="info"><div class="t">'+esc(v.title)+'</div><div class="m">'+esc(v.uploader_name||'')+' · 조회수 '+num(v.views)+'회 · '+ago(v.created_at)+'</div></div><button class="del" onclick="delVideo('+v.id+')">삭제</button></div>').join('');
   }else if(tab==='comments'){
     const a=data.comments.filter(c=>!f||((c.body||'')+' '+(c.author_name||'')).toLowerCase().includes(f));
     h=a.map(c=>'<div class="row"><div class="info"><div class="m">'+esc(c.author_name||'')+' · '+ago(c.created_at)+(c.parent_id?' · 답글':'')+' · <a href="watch.html?id='+c.video_id+'" style="color:#a78bfa">'+esc(c.videos&&c.videos.title||'영상')+'</a></div><div class="body">'+esc(c.body)+'</div></div><button class="del" onclick="delComment('+c.id+','+(c.parent_id?'true':'false')+')">삭제</button></div>').join('');
-  }else{
+  }else if(tab==='settings'){ return renderSettings(); }else{
     const a=data.playlists.filter(p=>!f||(p.title||'').toLowerCase().includes(f));
     h=a.map(p=>'<div class="row"><div class="info"><div class="t">'+esc(p.title)+'</div><div class="m">'+(p.is_public?'공개':'비공개')+' · '+ago(p.created_at)+'</div></div><button class="del" onclick="delPlaylist('+p.id+')">삭제</button></div>').join('');
   }

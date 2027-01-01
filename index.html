@@ -234,7 +234,7 @@
   }
   @media(max-width:420px){.hide-xs{display:none!important;}}
   #aPw[type=text]{-webkit-text-security:disc;}
-</style>
+.adlab{font-size:11px;color:#aaa;margin:0 0 2px}.adbox{margin:12px 0}</style>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
@@ -309,6 +309,7 @@
   </div>
   <div class="content">
     <div id="resultHead" class="result-head" style="display:none"></div>
+    <div id="adHome" class="adbox"></div>
     <div id="grid" class="grid"></div>
   </div>
 </main>
@@ -1039,6 +1040,28 @@ async function loadAdmin() {
   renderUser();
   
 }
+
+let SET = {};
+function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+async function loadSettings() {
+  try { const r = await sb.from('site_settings').select('key,value'); SET = {}; (r.data || []).forEach(x => SET[x.key] = x.value || ''); } catch (e) {}
+  if (typeof renderMon === 'function') renderMon();
+}
+function mountAd(el, slot) {
+  if (!el) return; el.innerHTML = '';
+  if (!/^ca-pub-\d+$/.test(SET.ad_client || '') || !/^\d+$/.test(slot || '')) return;
+  if (!document.getElementById('adsJs')) {
+    const s = document.createElement('script'); s.id = 'adsJs'; s.async = true; s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + SET.ad_client; document.head.appendChild(s);
+  }
+  const lab = document.createElement('div'); lab.className = 'adlab'; lab.textContent = '광고'; el.appendChild(lab);
+  const ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.display = 'block';
+  ins.setAttribute('data-ad-client', SET.ad_client); ins.setAttribute('data-ad-slot', slot);
+  ins.setAttribute('data-ad-format', 'auto'); ins.setAttribute('data-full-width-responsive', 'true'); el.appendChild(ins);
+  try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+}
+loadSettings();
+function renderMon() { mountAd(document.getElementById('adHome'), SET.ad_slot_home); }
 async function logout() {
   await sb.auth.signOut();
   if (view.source === 'mine' || view.source === 'liked' || view.source === 'subs') view.source = 'all';

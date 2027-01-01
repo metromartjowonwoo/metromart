@@ -210,7 +210,7 @@
     .menu{position:fixed;right:8px;top:52px;width:calc(100vw - 16px);max-width:320px;}
   }
   #aPw[type=text]{-webkit-text-security:disc;}
-</style>
+.adlab{font-size:11px;color:#aaa;margin:0 0 2px}.adbox{margin:12px 0}.mon-text{white-space:pre-wrap;word-break:break-word;background:#181818;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.5}.mon-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mon-btn{text-decoration:none;color:inherit}</style>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
@@ -356,8 +356,11 @@ function renderVideo() {
       <button id="delBtn" class="pill danger" style="display:none" onclick="deleteVideo()">삭제</button>
     </div>
     <div id="vErr" class="msg" style="margin:-.4rem 0 .8rem;"></div>
+    <div id="monBox"></div>
+    <div id="adWatch" class="adbox"></div>
     <div class="desc"><div class="dmeta">조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}${v.size ? ' • ' + fmtSize(v.size) : ''}</div>
       ${v.description ? '<div class="dbody clamp" id="dbody">' + linkify(v.description) + '</div><button id="dmore" class="dtoggle" style="display:none" onclick="toggleDesc()">더보기</button>' : '<div style="color:var(--text2)">설명이 없어요.</div>'}</div>
+    <div id="monOut"></div>
     <section class="comments">
       <h2>댓글<span id="cCount"></span></h2>
       <div id="cForm" class="cform"></div>
@@ -366,7 +369,7 @@ function renderVideo() {
   $('vid').onerror = () => {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
-  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord(); autoStart();
+  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord(); autoStart(); renderMon();
   const db = $('dbody');
   if (db && db.scrollHeight > db.clientHeight + 2) $('dmore').style.display = '';
 }
@@ -944,6 +947,40 @@ async function loadAdmin() {
   if (me) { const r = await sb.rpc('is_admin'); if (!user || user.id !== me) return; admin = !r.error && r.data === true; }
   renderUser();
   if (video) { renderOwnerButtons(); if (typeof comments !== 'undefined' && comments.length) renderComments(); }
+}
+
+let SET = {};
+function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+async function loadSettings() {
+  try { const r = await sb.from('site_settings').select('key,value'); SET = {}; (r.data || []).forEach(x => SET[x.key] = x.value || ''); } catch (e) {}
+  if (typeof renderMon === 'function') renderMon();
+}
+function mountAd(el, slot) {
+  if (!el) return; el.innerHTML = '';
+  if (!/^ca-pub-\d+$/.test(SET.ad_client || '') || !/^\d+$/.test(slot || '')) return;
+  if (!document.getElementById('adsJs')) {
+    const s = document.createElement('script'); s.id = 'adsJs'; s.async = true; s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + SET.ad_client; document.head.appendChild(s);
+  }
+  const lab = document.createElement('div'); lab.className = 'adlab'; lab.textContent = '광고'; el.appendChild(lab);
+  const ins = document.createElement('ins'); ins.className = 'adsbygoogle'; ins.style.display = 'block';
+  ins.setAttribute('data-ad-client', SET.ad_client); ins.setAttribute('data-ad-slot', slot);
+  ins.setAttribute('data-ad-format', 'auto'); ins.setAttribute('data-full-width-responsive', 'true'); el.appendChild(ins);
+  try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+}
+loadSettings();
+function renderMon() {
+  const box = $('monBox'); if (box) {
+    let h = '';
+    if (SET.intro_text) h += '<div class="mon-text">' + linkify(SET.intro_text) + '</div>';
+    const b = [];
+    if (SET.support_label && safeUrl(SET.support_url)) b.push('<a class="pill mon-btn" target="_blank" rel="noopener sponsored" href="' + esc(SET.support_url) + '">💜 ' + esc(SET.support_label) + '</a>');
+    if (SET.aff_label && safeUrl(SET.aff_url)) b.push('<a class="pill mon-btn" target="_blank" rel="noopener sponsored" href="' + esc(SET.aff_url) + '">🛒 ' + esc(SET.aff_label) + '</a>');
+    if (b.length) h += '<div class="mon-row">' + b.join('') + '</div>';
+    box.innerHTML = h;
+  }
+  const out = $('monOut'); if (out) out.innerHTML = SET.outro_text ? '<div class="mon-text">' + linkify(SET.outro_text) + '</div>' : '';
+  mountAd($('adWatch'), SET.ad_slot_watch);
 }
 async function logout() { await sb.auth.signOut(); }
 
