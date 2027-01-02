@@ -217,7 +217,26 @@
     .menu{position:fixed;right:8px;top:52px;width:calc(100vw - 16px);max-width:320px;}
   }
   #aPw[type=text]{-webkit-text-security:disc;}
-.adlab{font-size:11px;color:#aaa;margin:0 0 2px}.adbox{margin:12px 0}.mon-text{white-space:pre-wrap;word-break:break-word;background:#181818;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.5}.mon-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mon-btn{text-decoration:none;color:inherit}.sitefoot{max-width:1200px;margin:32px auto 24px;padding:16px;border-top:1px solid #272727;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#aaa}.sitefoot a{color:#aaa;text-decoration:none}.sitefoot a:hover{color:#f1f1f1;text-decoration:underline}</style>
+.adlab{font-size:11px;color:#aaa;margin:0 0 2px}.adbox{margin:12px 0}.mon-text{white-space:pre-wrap;word-break:break-word;background:#181818;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.5}.mon-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mon-btn{text-decoration:none;color:inherit}.sitefoot{max-width:1200px;margin:32px auto 24px;padding:16px;border-top:1px solid #272727;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#aaa}.sitefoot a{color:#aaa;text-decoration:none}.sitefoot a:hover{color:#f1f1f1;text-decoration:underline}
+  main{max-width:1760px;}
+  .wlayout{display:flex;gap:24px;align-items:flex-start;}
+  .wmain{flex:1;min-width:0;}
+  .wside{width:402px;flex:none;}
+  .adph{border:1px dashed var(--border2);border-radius:12px;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--text2);font-size:14px;padding:12px;line-height:1.6}
+  .adph small{color:var(--text3);font-size:12px}
+  .sidead{margin-bottom:12px}.sidead img{width:100%;border-radius:12px;display:block}
+  .rchips{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+  .rchip{background:var(--bg3);color:var(--text);border:0;border-radius:8px;height:32px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
+  .rchip.on{background:var(--text);color:var(--bg)}
+  .ritem{display:flex;gap:8px;margin-bottom:10px;text-decoration:none;color:inherit}
+  .rthumb{position:relative;width:168px;aspect-ratio:16/9;flex:none;border-radius:8px;overflow:hidden;background:var(--bg3)}
+  .rthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .rdur{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);border-radius:4px;padding:1px 4px;font-size:12px;font-weight:500}
+  .rinfo{min-width:0}.rt{font-size:14px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .rm{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5}
+  .rempty{color:var(--text2);padding:20px 0;text-align:center}
+  @media(max-width:1100px){.wlayout{flex-direction:column}.wside{width:100%}.ritem .rthumb{width:40vw;max-width:200px}}
+</style>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
@@ -403,6 +422,7 @@ function showState(big, small) {
 function renderVideo() {
   const v = video;
   $('main').innerHTML = `
+    <div class="wlayout"><div class="wmain">
     <div class="player"><video id="vid" controls playsinline preload="metadata"
       ${v.thumb_path ? 'poster="' + esc(pub(v.thumb_path)) + '"' : ''} src="${esc(pub(v.video_path))}"></video></div>
     <div id="plBoxWrap"></div>
@@ -427,11 +447,13 @@ function renderVideo() {
       <h2>댓글<span id="cCount"></span></h2>
       <div id="cForm" class="cform"></div>
       <div id="cList" class="clist"></div>
-    </section>`;
+    </section>
+    </div>
+    <aside class="wside"><div id="adSide" class="sidead"></div><div id="relBox"></div></aside></div>`;
   $('vid').onerror = () => {
     $('vErr').textContent = '이 브라우저에서 재생할 수 없는 영상이에요. 휴대폰 영상의 HEVC(H.265) 형식일 가능성이 높아요. H.264 mp4로 변환해서 다시 올려보세요.';
   };
-  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord(); autoStart(); renderMon();
+  renderLike(); renderOwnerButtons(); renderCForm(); renderSub(); loadSub(); loadList(); watchRecord(); autoStart(); renderMon(); loadRelated();
   const db = $('dbody');
   if (db && db.scrollHeight > db.clientHeight + 2) $('dmore').style.display = '';
 }
@@ -1092,7 +1114,37 @@ function mountAd(el, slot) {
   try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
 }
 loadSettings();
+
+let relAll = [], relTab = 'all';
+function fmtDur(s) { s = Math.round(+s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+async function loadRelated() {
+  if (!video) return;
+  const cur = video.id;
+  const r = await sb.from('videos').select('id,title,thumb_path,uploader_name,user_id,views,created_at,duration').neq('id', cur).order('created_at', { ascending: false }).limit(60);
+  if (!video || video.id !== cur) return;
+  relAll = r.data || []; renderRelated();
+}
+function setRel(t) { relTab = t; renderRelated(); }
+function renderRelated() {
+  const box = $('relBox'); if (!box) return;
+  let a = relAll.slice();
+  if (relTab === 'same') a = a.filter(x => x.user_id && x.user_id === video.user_id);
+  else if (relTab === 'pop') a.sort((x, y) => (y.views || 0) - (x.views || 0));
+  else { const same = a.filter(x => x.user_id === video.user_id), other = a.filter(x => x.user_id !== video.user_id); a = same.slice(0, 3).concat(other, same.slice(3)); }
+  const tabs = [['all', '모두'], ['same', '같은 채널'], ['pop', '인기']];
+  box.innerHTML = '<div class="rchips">' + tabs.map(t => '<button class="rchip' + (t[0] === relTab ? ' on' : '') + '" onclick="setRel(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>' +
+    (a.length ? a.slice(0, 30).map(x => '<a class="ritem" href="watch.html?id=' + Number(x.id) + '"><div class="rthumb">' + (x.thumb_path ? '<img loading="lazy" alt="" src="' + esc(pub(x.thumb_path)) + '">' : '') +
+      (x.duration ? '<span class="rdur">' + fmtDur(x.duration) + '</span>' : '') + '</div><div class="rinfo"><div class="rt">' + esc(x.title) + '</div><div class="rm">' + esc(x.uploader_name || '익명') + '<br>조회수 ' + fmtCount(x.views) + '회 • ' + ago(x.created_at) + '</div></div></a>').join('')
+      : '<div class="rempty">' + (relTab === 'same' ? '같은 채널의 다른 영상이 없어요.' : '다른 영상이 아직 없어요.') + '</div>');
+}
 function renderMon() {
+  const side = $('adSide'); if (side) {
+    if (/^ca-pub-\d+$/.test(SET.ad_client || '') && /^\d+$/.test(SET.ad_slot_side || '')) mountAd(side, SET.ad_slot_side);
+    else if (safeUrl(SET.banner_img)) {
+      const img = '<img alt="광고" src="' + esc(SET.banner_img) + '">';
+      side.innerHTML = '<div class="adlab">광고</div>' + (safeUrl(SET.banner_url) ? '<a target="_blank" rel="noopener sponsored" href="' + esc(SET.banner_url) + '">' + img + '</a>' : img);
+    } else side.innerHTML = '<div class="adph">광고 자리<small>광고 문의: yuna007@daum.net</small></div>';
+  }
   const box = $('monBox'); if (box) {
     let h = '';
     if (SET.intro_text) h += '<div class="mon-text">' + linkify(SET.intro_text) + '</div>';

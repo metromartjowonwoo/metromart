@@ -53,6 +53,9 @@ const SETF=[
  ['ad_client','구글 애드센스 게시자 ID','ca-pub-1234567890123456','광고 자리를 쓰려면 입력 (애드센스 승인 후 받는 ID). 비워두면 광고가 안 보여요.'],
  ['ad_slot_home','홈 광고 단위 ID (숫자)','1234567890','홈 화면 영상 목록 위에 들어갈 광고'],
  ['ad_slot_watch','영상 페이지 광고 단위 ID (숫자)','1234567890','영상 아래에 들어갈 광고'],
+ ['ad_slot_side','영상 페이지 오른쪽 위 광고 단위 ID (숫자)','1234567890','영상 오른쪽 맨 위 광고. 비워두면 아래 배너 이미지를 써요.'],
+ ['banner_img','오른쪽 위 배너 이미지 주소','https://...','직접 계약한 광고 배너 이미지 주소 (https://로 시작)'],
+ ['banner_url','배너를 누르면 이동할 주소','https://...','비워두면 클릭해도 이동하지 않아요'],
  ['support_label','후원 버튼 글자','후원하기','비워두면 버튼이 안 보여요'],
  ['support_url','후원 링크 주소','https://...','https:// 로 시작하는 주소'],
  ['aff_label','제휴 버튼 글자','쿠팡 추천 상품 보기','비워두면 버튼이 안 보여요'],
@@ -88,7 +91,7 @@ async function saveSettings(){
   for(const f of SETF){const v=$('s_'+f[0]).value.trim();const k=f[0];
     if(k==='ad_client'&&v&&!/^ca-pub-\d+$/.test(v))return toast('게시자 ID는 ca-pub-숫자 형식이에요');
     if(k.startsWith('ad_slot')&&v&&!/^\d+$/.test(v))return toast('광고 단위 ID는 숫자만 입력해요');
-    if(k.endsWith('_url')&&v&&!/^https?:\/\//i.test(v))return toast('링크는 https:// 로 시작해야 해요');
+    if((k.endsWith('_url')||k==='banner_img')&&v&&!/^https?:\/\//i.test(v))return toast('링크는 https:// 로 시작해야 해요');
     rows.push({key:k,value:v,updated_at:new Date().toISOString()});}
   const r=await sb.from('site_settings').upsert(rows,{onConflict:'key'});
   if(r.error)return toast('저장하지 못했어요. setup-monetize.sql 실행을 확인해 주세요.');
