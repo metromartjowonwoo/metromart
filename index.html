@@ -1092,8 +1092,8 @@ function sponsorCards() {
     if (!safeUrl(img) || !title) continue;
     const url = safeUrl(SET['sp' + i + '_url']), name = SET['sp' + i + '_name'] || '스폰서', desc = SET['sp' + i + '_desc'] || '';
     const ext = /^https?:/i.test(url);
-    const inner = '<div class="thumb"><img src="' + esc(img) + '" alt="" loading="lazy"/></div><div class="info">' + avatarHtml(name, '', '') +
-      '<div class="meta"><h3>' + esc(title) + '</h3><p><b class="spl">스폰서</b> · ' + esc(name) + '</p>' + (desc ? '<p>' + esc(desc) + '</p>' : '') + '</div></div>';
+    const inner = '<div class="thumb"><img src="' + esc(img) + '" alt="" loading="lazy"/></div><div class="info">' +
+      '<div class="meta"><h3>' + esc(title) + '</h3><p><b class="spl">스폰서</b>' + (name && name !== '스폰서' ? ' · ' + esc(name) : '') + '</p>' + (desc ? '<p>' + esc(desc) + '</p>' : '') + '</div></div>';
     out.push(url ? '<a class="card sp" href="' + esc(url) + '"' + (ext ? ' target="_blank" rel="noopener sponsored"' : '') + '>' + inner + '</a>' : '<div class="card sp" style="cursor:default">' + inner + '</div>');
   }
   return out;
