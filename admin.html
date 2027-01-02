@@ -38,7 +38,7 @@ function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'방금 전'
 function num(n){n=+n||0;if(n<1000)return''+n;if(n<10000)return(n/1000).toFixed(1).replace('.0','')+'천';if(n<100000000)return(n/10000).toFixed(1).replace('.0','')+'만';return(n/100000000).toFixed(1).replace('.0','')+'억'}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',2500)}
 function thumbUrl(p){return p?sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl:''}
-let tab='videos',data={videos:[],comments:[],playlists:[]},filter='';
+let tab='reports',data={videos:[],comments:[],playlists:[],reports:[]},filter='';
 function deny(t){$('main').innerHTML='<div class="msg">'+t+'<br><br><a href="index.html" style="color:#a78bfa">홈으로 돌아가기</a></div>'}
 async function init(){
   const {data:{session}}=await sb.auth.getSession();
@@ -46,7 +46,7 @@ async function init(){
   const r=await sb.rpc('is_admin');
   if(r.error||r.data!==true) return deny('관리자만 접근할 수 있어요.');
   $('main').innerHTML='<div class="tabs" id="tabs"></div><input class="q" id="q" placeholder="검색 (제목, 작성자, 내용)" oninput="filter=this.value.trim().toLowerCase();render()"><div id="list"></div>';
-  await Promise.all([loadVideos(),loadComments(),loadPlaylists(),loadSettings()]);
+  await Promise.all([loadVideos(),loadComments(),loadPlaylists(),loadSettings(),loadReports()]);
   render();
 }
 const SETF=[
@@ -94,14 +94,45 @@ async function saveSettings(){
   if(r.error)return toast('저장하지 못했어요. setup-monetize.sql 실행을 확인해 주세요.');
   rows.forEach(x=>settings[x.key]=x.value);toast('저장했어요');
 }
+async function loadReports(){const r=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200);data.reports=r.data||[]}
+async function repDone(id){
+  const r=await sb.from('reports').update({status:'done'}).eq('id',id).select('id');
+  if(r.error||!r.data||!r.data.length)return toast('처리하지 못했어요.');
+  const x=data.reports.find(y=>y.id===id);if(x)x.status='done';render();toast('처리 완료로 바꿨어요');
+}
+async function repRemove(id){
+  const r=await sb.from('reports').delete().eq('id',id).select('id');
+  if(r.error||!r.data||!r.data.length)return toast('삭제하지 못했어요.');
+  data.reports=data.reports.filter(y=>y.id!==id);render();
+}
+async function repDelete(id){
+  const x=data.reports.find(y=>y.id===id);if(!x)return;
+  if(!confirm((x.target_type==='video'?'이 영상을 삭제할까요? 댓글과 좋아요도 함께 사라져요.':'이 댓글을 삭제할까요? 달린 답글도 함께 삭제돼요.')+'\n\n'+(x.target_title||'')))return;
+  if(x.target_type==='video'){
+    const v=await sb.from('videos').select('video_path,thumb_path').eq('id',x.target_id).maybeSingle();
+    const r=await sb.from('videos').delete().eq('id',x.target_id).select('id');
+    if(r.error)return toast('삭제하지 못했어요.');
+    if(v.data){const p=[v.data.video_path,v.data.thumb_path].filter(Boolean);if(p.length)await sb.storage.from(BUCKET).remove(p);}
+    data.videos=data.videos.filter(y=>y.id!==x.target_id);
+  }else{
+    const r=await sb.from('comments').delete().eq('id',x.target_id).select('id');
+    if(r.error)return toast('삭제하지 못했어요.');
+    data.comments=data.comments.filter(y=>y.id!==x.target_id&&y.parent_id!==x.target_id);
+  }
+  await repDone(id);toast('삭제하고 처리 완료로 바꿨어요');
+}
 async function loadVideos(){const r=await sb.from('videos').select('id,title,uploader_name,views,created_at,video_path,thumb_path').order('created_at',{ascending:false}).limit(200);data.videos=r.data||[]}
 async function loadComments(){const r=await sb.from('comments').select('id,body,author_name,created_at,video_id,parent_id,videos(title)').order('created_at',{ascending:false}).limit(200);data.comments=r.data||[]}
 async function loadPlaylists(){const r=await sb.from('playlists').select('id,title,is_public,created_at').order('created_at',{ascending:false}).limit(200);data.playlists=r.data||[]}
 function render(){
-  const names={videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정',seo:'검색 등록'};
-  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+(data[k]?' ('+data[k].length+')':'')+'</button>').join('');
+  const names={reports:'신고',videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정',seo:'검색 등록'};
+  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+(k==='reports'?(' ('+data.reports.filter(x=>x.status==='open').length+')'):(data[k]?' ('+data[k].length+')':''))+'</button>').join('');
   const L=$('list'),f=filter;let h='';$('q').style.display=(tab==='settings'||tab==='seo')?'none':'';
-  if(tab==='videos'){
+  if(tab==='reports'){
+    const RS={spam:'스팸·광고·도배',adult:'음란·불쾌',hate:'혐오·욕설',copyright:'저작권·초상권',other:'기타'};
+    const a=data.reports.filter(x=>!f||((x.target_title||'')+' '+(x.detail||'')).toLowerCase().includes(f));
+    h=a.map(x=>'<div class="row" style="'+(x.status==='done'?'opacity:.55':'')+'"><div class="info"><div class="m"><b style="color:'+(x.status==='open'?'#ff8a8a':'#aaa')+'">'+(x.status==='open'?'미처리':'처리됨')+'</b> · '+(x.target_type==='video'?'영상':'댓글')+' · '+(RS[x.reason]||x.reason)+' · '+ago(x.created_at)+(x.video_id?' · <a href="watch.html?id='+x.video_id+'" style="color:#a78bfa" target="_blank">보러가기</a>':'')+'</div><div class="body">'+esc(x.target_title||'(내용 없음)')+'</div>'+(x.detail?'<div class="m" style="margin-top:6px">신고 내용: '+esc(x.detail)+'</div>':'')+'</div><div style="display:flex;flex-direction:column;gap:6px;flex:none">'+(x.status==='open'?'<button class="del" onclick="repDelete('+x.id+')">대상 삭제</button><button class="del" style="background:#272727;color:#f1f1f1" onclick="repDone('+x.id+')">문제 없음</button>':'<button class="del" style="background:#272727;color:#aaa" onclick="repRemove('+x.id+')">기록 삭제</button>')+'</div></div>').join('');
+  }else if(tab==='videos'){
     const a=data.videos.filter(v=>!f||(v.title+' '+(v.uploader_name||'')).toLowerCase().includes(f));
     h=a.map(v=>'<div class="row"><a href="watch.html?id='+v.id+'"><img src="'+esc(thumbUrl(v.thumb_path))+'" alt=""></a><div class="info"><div class="t">'+esc(v.title)+'</div><div class="m">'+esc(v.uploader_name||'')+' · 조회수 '+num(v.views)+'회 · '+ago(v.created_at)+'</div></div><button class="del" onclick="delVideo('+v.id+')">삭제</button></div>').join('');
   }else if(tab==='comments'){
