@@ -38,7 +38,7 @@ function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'방금 전'
 function num(n){n=+n||0;if(n<1000)return''+n;if(n<10000)return(n/1000).toFixed(1).replace('.0','')+'천';if(n<100000000)return(n/10000).toFixed(1).replace('.0','')+'만';return(n/100000000).toFixed(1).replace('.0','')+'억'}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',2500)}
 function thumbUrl(p){return p?sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl:''}
-let tab='reports',data={videos:[],comments:[],playlists:[],reports:[]},filter='';
+let tab='reports',data={videos:[],comments:[],playlists:[],reports:[],members:[]},filter='';
 function deny(t){$('main').innerHTML='<div class="msg">'+t+'<br><br><a href="index.html" style="color:#a78bfa">홈으로 돌아가기</a></div>'}
 async function init(){
   const {data:{session}}=await sb.auth.getSession();
@@ -46,7 +46,7 @@ async function init(){
   const r=await sb.rpc('is_admin');
   if(r.error||r.data!==true) return deny('관리자만 접근할 수 있어요.');
   $('main').innerHTML='<div class="tabs" id="tabs"></div><input class="q" id="q" placeholder="검색 (제목, 작성자, 내용)" oninput="filter=this.value.trim().toLowerCase();render()"><div id="list"></div>';
-  await Promise.all([loadVideos(),loadComments(),loadPlaylists(),loadSettings(),loadReports()]);
+  await Promise.all([loadVideos(),loadComments(),loadPlaylists(),loadSettings(),loadReports(),loadMembers()]);
   render();
 }
 const SETF=[
@@ -121,17 +121,47 @@ async function repDelete(id){
   }
   await repDone(id);toast('삭제하고 처리 완료로 바꿨어요');
 }
+async function loadMembers(){const r=await sb.rpc('admin_list_members');data.members=r.error?[]:(r.data||[]);if(r.error)toast('회원 목록을 불러오지 못했어요. setup-ban.sql 실행을 확인해 주세요.')}
+async function banUser(uid){
+  const m=data.members.find(x=>x.user_id===uid);if(!m)return;
+  if(!confirm('"'+(m.name||m.email)+'" 회원을 차단할까요?\n\n차단하면 로그인은 되지만 영상 올리기, 댓글, 좋아요, 구독, 신고 등을 할 수 없어요.'))return;
+  const reason=prompt('차단 사유를 적어두세요 (선택, 관리자만 볼 수 있어요)','')||null;
+  const r=await sb.from('banned_users').insert({user_id:uid,reason:reason?reason.slice(0,200):null});
+  if(r.error)return toast('차단하지 못했어요. (관리자 계정은 차단할 수 없어요)');
+  m.banned=true;
+  if((m.videos||m.comments)&&confirm('이 회원이 올린 영상 '+m.videos+'개와 댓글 '+m.comments+'개도 모두 삭제할까요?\n(되돌릴 수 없어요. 취소하면 차단만 해요.)'))await purgeUser(m);
+  render();toast('차단했어요');
+}
+async function purgeUser(m){
+  const v=await sb.from('videos').select('id,video_path,thumb_path').eq('user_id',m.user_id);
+  const paths=[];(v.data||[]).forEach(x=>{if(x.video_path)paths.push(x.video_path);if(x.thumb_path)paths.push(x.thumb_path)});
+  await sb.from('videos').delete().eq('user_id',m.user_id);
+  if(paths.length)await sb.storage.from(BUCKET).remove(paths);
+  await sb.from('comments').delete().eq('user_id',m.user_id);
+  m.videos=0;m.comments=0;
+  await Promise.all([loadVideos(),loadComments()]);
+}
+async function unbanUser(uid){
+  const m=data.members.find(x=>x.user_id===uid);if(!m)return;
+  if(!confirm('"'+(m.name||m.email)+'" 회원의 차단을 풀까요?'))return;
+  const r=await sb.from('banned_users').delete().eq('user_id',uid).select('user_id');
+  if(r.error||!r.data||!r.data.length)return toast('차단을 풀지 못했어요.');
+  m.banned=false;render();toast('차단을 풀었어요');
+}
 async function loadVideos(){const r=await sb.from('videos').select('id,title,uploader_name,views,created_at,video_path,thumb_path').order('created_at',{ascending:false}).limit(200);data.videos=r.data||[]}
 async function loadComments(){const r=await sb.from('comments').select('id,body,author_name,created_at,video_id,parent_id,videos(title)').order('created_at',{ascending:false}).limit(200);data.comments=r.data||[]}
 async function loadPlaylists(){const r=await sb.from('playlists').select('id,title,is_public,created_at').order('created_at',{ascending:false}).limit(200);data.playlists=r.data||[]}
 function render(){
-  const names={reports:'신고',videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정',seo:'검색 등록'};
-  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+(k==='reports'?(' ('+data.reports.filter(x=>x.status==='open').length+')'):(data[k]?' ('+data[k].length+')':''))+'</button>').join('');
+  const names={reports:'신고',members:'회원',videos:'영상',comments:'댓글',playlists:'재생목록',settings:'수익화 설정',seo:'검색 등록'};
+  $('tabs').innerHTML=Object.keys(names).map(k=>'<button class="'+(k===tab?'on':'')+'" onclick="tab=\''+k+'\';render()">'+names[k]+(k==='members'?' ('+data.members.length+')':k==='reports'?(' ('+data.reports.filter(x=>x.status==='open').length+')'):(data[k]?' ('+data[k].length+')':''))+'</button>').join('');
   const L=$('list'),f=filter;let h='';$('q').style.display=(tab==='settings'||tab==='seo')?'none':'';
   if(tab==='reports'){
     const RS={spam:'스팸·광고·도배',adult:'음란·불쾌',hate:'혐오·욕설',copyright:'저작권·초상권',other:'기타'};
     const a=data.reports.filter(x=>!f||((x.target_title||'')+' '+(x.detail||'')).toLowerCase().includes(f));
     h=a.map(x=>'<div class="row" style="'+(x.status==='done'?'opacity:.55':'')+'"><div class="info"><div class="m"><b style="color:'+(x.status==='open'?'#ff8a8a':'#aaa')+'">'+(x.status==='open'?'미처리':'처리됨')+'</b> · '+(x.target_type==='video'?'영상':'댓글')+' · '+(RS[x.reason]||x.reason)+' · '+ago(x.created_at)+(x.video_id?' · <a href="watch.html?id='+x.video_id+'" style="color:#a78bfa" target="_blank">보러가기</a>':'')+'</div><div class="body">'+esc(x.target_title||'(내용 없음)')+'</div>'+(x.detail?'<div class="m" style="margin-top:6px">신고 내용: '+esc(x.detail)+'</div>':'')+'</div><div style="display:flex;flex-direction:column;gap:6px;flex:none">'+(x.status==='open'?'<button class="del" onclick="repDelete('+x.id+')">대상 삭제</button><button class="del" style="background:#272727;color:#f1f1f1" onclick="repDone('+x.id+')">문제 없음</button>':'<button class="del" style="background:#272727;color:#aaa" onclick="repRemove('+x.id+')">기록 삭제</button>')+'</div></div>').join('');
+  }else if(tab==='members'){
+    const a=data.members.filter(x=>!f||((x.email||'')+' '+(x.name||'')).toLowerCase().includes(f));
+    h=a.map(x=>'<div class="row"><div class="info"><div class="t">'+esc(x.name||'(이름 없음)')+(x.banned?' <span style="color:#ff8a8a;font-size:12px">차단됨</span>':'')+'</div><div class="m">'+esc(x.email||'')+' · 가입 '+ago(x.joined_at)+' · 영상 '+x.videos+' · 댓글 '+x.comments+'</div></div>'+(x.banned?'<button class="del" style="background:#272727;color:#f1f1f1" onclick="unbanUser(\''+x.user_id+'\')">차단 해제</button>':'<button class="del" onclick="banUser(\''+x.user_id+'\')">차단</button>')+'</div>').join('');
   }else if(tab==='videos'){
     const a=data.videos.filter(v=>!f||(v.title+' '+(v.uploader_name||'')).toLowerCase().includes(f));
     h=a.map(v=>'<div class="row"><a href="watch.html?id='+v.id+'"><img src="'+esc(thumbUrl(v.thumb_path))+'" alt=""></a><div class="info"><div class="t">'+esc(v.title)+'</div><div class="m">'+esc(v.uploader_name||'')+' · 조회수 '+num(v.views)+'회 · '+ago(v.created_at)+'</div></div><button class="del" onclick="delVideo('+v.id+')">삭제</button></div>').join('');

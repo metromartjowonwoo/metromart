@@ -1050,7 +1050,9 @@ let admin = false;
 async function loadAdmin() {
   const me = user ? user.id : null;
   admin = false;
-  if (me) { const r = await sb.rpc('is_admin'); if (!user || user.id !== me) return; admin = !r.error && r.data === true; }
+  if (me) { const r = await sb.rpc('is_admin'); if (!user || user.id !== me) return; admin = !r.error && r.data === true;
+    const bn = await sb.rpc('is_banned');
+    if (bn.data === true && !window._banShown) { window._banShown = true; toast('이 계정은 이용이 제한되어 업로드·댓글 등을 할 수 없어요. 문의: yuna007@daum.net'); } }
   renderUser();
   
 }
