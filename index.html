@@ -244,7 +244,7 @@
   }
   @media(max-width:420px){.hide-xs{display:none!important;}}
   #aPw[type=text]{-webkit-text-security:disc;}
-.adlab{font-size:11px;color:#aaa;margin:0 0 2px}.adbox{margin:12px 0}.sitefoot{max-width:1200px;margin:32px auto 24px;padding:16px;border-top:1px solid #272727;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#aaa}.sitefoot a{color:#aaa;text-decoration:none}.sitefoot a:hover{color:#f1f1f1;text-decoration:underline}.side-links{padding:10px 12px 2px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;font-weight:500}.side-links a{color:var(--text2);text-decoration:none}.side-links a:hover{color:var(--text);text-decoration:underline}.sitefoot{display:none}@media(max-width:900px){.sitefoot{display:flex}}body.side-off .sitefoot{display:flex}</style>
+.adlab{font-size:11px;color:#aaa;margin:0 0 2px}.adbox{margin:12px 0}.sitefoot{max-width:1200px;margin:32px auto 24px;padding:16px;border-top:1px solid #272727;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#aaa}.sitefoot a{color:#aaa;text-decoration:none}.sitefoot a:hover{color:#f1f1f1;text-decoration:underline}.side-links{padding:10px 12px 2px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;font-weight:500}.side-links a{color:var(--text2);text-decoration:none}.side-links a:hover{color:var(--text);text-decoration:underline}.sitefoot{display:none}@media(max-width:900px){.sitefoot{display:flex}}body.side-off .sitefoot{display:flex}.card.sp .spl{color:var(--text);font-weight:700;font-size:12px}</style>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
@@ -586,7 +586,7 @@ function render() {
   const rc = document.getElementById('rcount');
   if (rc) rc.textContent = list.length + '개';
   if (list.length === 0) { grid.innerHTML = emptyHtml(); return; }
-  grid.innerHTML = list.map(v => `
+  const cards = list.map(v => `
     <a class="card" href="watch.html?id=${Number(v.id)}">
       <div class="thumb">
         ${v.thumb_path ? `<img src="${esc(pub(v.thumb_path))}" alt="" loading="lazy"/>` : ''}
@@ -600,7 +600,14 @@ function render() {
           <p>조회수 ${fmtCount(v.views)}회 • ${ago(v.created_at)}</p>
         </div>
       </div>
-    </a>`).join('');
+    </a>`);
+  const sps = view.source === 'mine' ? [] : sponsorCards();
+  if (sps.length) {
+    const every = Math.min(20, Math.max(2, parseInt(SET.sponsor_every, 10) || 5));
+    const res = []; let k = 0;
+    cards.forEach((c, i) => { res.push(c); if ((i + 1) % every === 0) res.push(sps[k++ % sps.length]); });
+    grid.innerHTML = res.join('');
+  } else grid.innerHTML = cards.join('');
 }
 
 /* ---------- 이동·검색·메뉴 ---------- */
@@ -1058,7 +1065,7 @@ async function loadAdmin() {
 }
 
 let SET = {};
-function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+function safeUrl(u) { return /^(https?:\/\/|watch\.html\?id=\d+)/i.test(u || '') ? u : ''; }
 async function loadSettings() {
   try { const r = await sb.from('site_settings').select('key,value'); SET = {}; (r.data || []).forEach(x => SET[x.key] = x.value || ''); } catch (e) {}
   if (typeof renderMon === 'function') renderMon();
@@ -1077,7 +1084,20 @@ function mountAd(el, slot) {
   try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
 }
 loadSettings();
-function renderMon() { mountAd(document.getElementById('adHome'), SET.ad_slot_home); }
+function renderMon() { mountAd(document.getElementById('adHome'), SET.ad_slot_home); if (loaded) render(); }
+function sponsorCards() {
+  const out = [];
+  for (let i = 1; i <= 3; i++) {
+    const img = SET['sp' + i + '_img'], title = SET['sp' + i + '_title'];
+    if (!safeUrl(img) || !title) continue;
+    const url = safeUrl(SET['sp' + i + '_url']), name = SET['sp' + i + '_name'] || '스폰서', desc = SET['sp' + i + '_desc'] || '';
+    const ext = /^https?:/i.test(url);
+    const inner = '<div class="thumb"><img src="' + esc(img) + '" alt="" loading="lazy"/></div><div class="info">' + avatarHtml(name, '', '') +
+      '<div class="meta"><h3>' + esc(title) + '</h3><p><b class="spl">스폰서</b> · ' + esc(name) + '</p>' + (desc ? '<p>' + esc(desc) + '</p>' : '') + '</div></div>';
+    out.push(url ? '<a class="card sp" href="' + esc(url) + '"' + (ext ? ' target="_blank" rel="noopener sponsored"' : '') + '>' + inner + '</a>' : '<div class="card sp" style="cursor:default">' + inner + '</div>');
+  }
+  return out;
+}
 async function logout() {
   await sb.auth.signOut();
   if (view.source === 'mine' || view.source === 'liked' || view.source === 'subs') view.source = 'all';

@@ -76,6 +76,13 @@ async function makeSitemap(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));a.download='sitemap.xml';document.body.appendChild(a);a.click();a.remove();
   $('smInfo').textContent='영상 '+vids.length+'개가 들어간 sitemap.xml을 내려받았어요.';
 }
+for(let i=1;i<=3;i++){SETF.push(
+ ['sp'+i+'_img','스폰서 '+i+' · 썸네일 이미지 주소','https://...','16:9 비율 이미지 (https://로 시작)'],
+ ['sp'+i+'_title','스폰서 '+i+' · 제목','이마트24 좌동 푸르지오점','영상 제목처럼 보여요. 제목과 이미지가 모두 있어야 나와요.'],
+ ['sp'+i+'_name','스폰서 '+i+' · 광고주 이름','이마트24','비워두면 "스폰서"만 나와요'],
+ ['sp'+i+'_desc','스폰서 '+i+' · 한 줄 설명 (선택)','24시간 운영','제목 아래 작게 나와요'],
+ ['sp'+i+'_url','스폰서 '+i+' · 누르면 이동할 주소','https://...','https://로 시작하거나 watch.html?id=영상번호 (우리 사이트 영상). 비우면 눌러도 이동 안 해요.']);}
+SETF.push(['sponsor_every','스폰서 영상 간격 (몇 개마다)','5','영상 몇 개마다 스폰서를 끼워 넣을지 (2~20, 비우면 5)']);
 let settings={};
 async function loadSettings(){const r=await sb.from('site_settings').select('key,value');settings={};(r.data||[]).forEach(x=>settings[x.key]=x.value||'')}
 function renderSettings(){
@@ -91,7 +98,10 @@ async function saveSettings(){
   for(const f of SETF){const v=$('s_'+f[0]).value.trim();const k=f[0];
     if(k==='ad_client'&&v&&!/^ca-pub-\d+$/.test(v))return toast('게시자 ID는 ca-pub-숫자 형식이에요');
     if(k.startsWith('ad_slot')&&v&&!/^\d+$/.test(v))return toast('광고 단위 ID는 숫자만 입력해요');
-    if((k.endsWith('_url')||k==='banner_img')&&v&&!/^https?:\/\//i.test(v))return toast('링크는 https:// 로 시작해야 해요');
+    if(k==='sponsor_every'&&v&&!(/^\d+$/.test(v)&&+v>=2&&+v<=20))return toast('간격은 2~20 사이 숫자로 입력해요');
+    if(/^sp\d_url$/.test(k)&&v&&!/^(https?:\/\/|watch\.html\?id=\d+$)/i.test(v))return toast('스폰서 주소는 https:// 로 시작하거나 watch.html?id=번호 형식이에요');
+    if(/^sp\d_img$/.test(k)&&v&&!/^https?:\/\//i.test(v))return toast('이미지 주소는 https:// 로 시작해야 해요');
+    if((k==='support_url'||k==='aff_url'||k==='banner_url'||k==='banner_img')&&v&&!/^https?:\/\//i.test(v))return toast('링크는 https:// 로 시작해야 해요');
     rows.push({key:k,value:v,updated_at:new Date().toISOString()});}
   const r=await sb.from('site_settings').upsert(rows,{onConflict:'key'});
   if(r.error)return toast('저장하지 못했어요. setup-monetize.sql 실행을 확인해 주세요.');
